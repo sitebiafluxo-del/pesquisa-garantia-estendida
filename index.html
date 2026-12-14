@@ -360,6 +360,17 @@ const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
 const PLANO={};
 for(let r=0;r<4;r++)PLANO[r+1]=DIAS.map((_,d)=>[0,1,2].map(j=>LOJAS[(r+d+j)%4]));
 PLANO[5]=[['Magalu','Casas Bahia','Novalar'],['Magalu','Casas Bahia','Martinello'],['Magalu','Casas Bahia','Novalar']];
+/* cidade e filiais (Magalu: site oficial lojas.magazineluiza.com.br; Casas Bahia: diretórios, o site oficial bloqueia consulta) */
+const CIDADE='Maringá';
+const FILIAIS={Magalu:['Zona 01 – Av. Brasil, 3409','Centro – Av. Brasil, 3457','Centro – Av. Brasil, 4002','Av. Colombo, 9357 (Catuaí)'],'Casas Bahia':['Centro – Av. Brasil, 3300']};
+/* cada visita vai para a filial que o pesquisador ainda não visitou e que tem menos visitas no dia e no total */
+const FILPLANO={};
+(()=>{const tot={},dia={},ja={};
+  DIAS.forEach((d,di)=>{for(let p=1;p<=NPESQ;p++)PLANO[p][di].forEach((loja,j)=>{const fs=FILIAIS[loja];if(!fs)return;
+    const k=x=>loja+'|'+x;let best=null,bs=null;
+    fs.forEach(f=>{const sc=[(ja[p+'|'+k(f)]||0),(dia[d+'|'+k(f)]||0),(tot[k(f)]||0),fs.indexOf(f)];const menor=()=>{for(let i=0;i<sc.length;i++)if(sc[i]!==bs[i])return sc[i]<bs[i];return false};if(!bs||menor()){best=f;bs=sc}});
+    FILPLANO[p+'|'+d+'|'+(j+1)]=best;ja[p+'|'+k(best)]=(ja[p+'|'+k(best)]||0)+1;dia[d+'|'+k(best)]=(dia[d+'|'+k(best)]||0)+1;tot[k(best)]=(tot[k(best)]||0)+1})})})();
+const filPlano=(p,dia,n)=>FILPLANO[p+'|'+dia+'|'+n]||'';
 /* produtos vistos no site de cada loja, por faixa (ordem das 119 faixas); Magalu e Casas Bahia: soma dos dois + 10 pontos */
 const CATAL={Martinello:'1,5,2,4,7,0,0,0,0,4,4,0,2,0,2,0,0,0,0,0,0,0,0,2,3,2,3,0,0,0,0,0,0,0,0,2,3,1,1,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,3,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,4,3,8,8,7,0,0,1,5,2,1,0,0,0,0,0,0,1,1,0,0,2,2,2,4,1,0,0,1,0,0,0,0,1,2,2,1,0,0,0,0,0',Novalar:'0,0,3,6,1,1,0,0,3,1,3,2,4,2,2,3,2,0,0,0,0,0,0,7,8,4,1,0,0,0,0,0,0,0,0,1,1,2,3,4,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,6,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,3,5,7,4,5,2,0,0,1,3,2,0,2,0,1,1,0,1,0,0,0,3,1,2,4,3,1,0,3,0,0,1,0,4,0,2,3,0,0,0,0,0'};
 const PE={},QTD={};
@@ -405,14 +416,14 @@ function painelPlano(){
   }else{
     const di=DIAS.indexOf(dia);
     corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
-      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>${j+1}ª visita do dia</b><span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
+      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>${j+1}ª visita do dia</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
   }
   return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div style="margin-top:12px">${dias}</div>`:''}${corpo}</section>`;
 }
 async function abrirPlano(p,dia,n){
   const v=visPlano(p,dia,n);if(v)return abrir(v.id);
   const loja=PLANO[p][DIAS.indexOf(dia)][n-1];const id=`p${p}-${dia}-${n}`;
-  edit={id,_novo:true,loja,lojaOutra:'',cidade:store.get('ge-cidade')||'',filial:'',data:dia,hora:agora(),visita:4,pesquisador:pNome(p),plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
+  edit={id,_novo:true,loja,lojaOutra:'',cidade:FILIAIS[loja]?CIDADE:store.get('ge-cidade')||'',filial:filPlano(p,dia,n),data:dia,hora:agora(),visita:4,pesquisador:pNome(p),plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
     itens:listaDirigida(loja,id).map(f=>({...novoItem(f.cod),fxAlvo:f.id}))};
   dirty=false;renderEditor();scrollTo(0,0);
 }
@@ -596,7 +607,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – visita ${edit.plano.n}*\nPergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nResponda assim, uma linha por número:\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
+    const txt=`*${edit.loja} – visita ${edit.plano.n}*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nResponda assim, uma linha por número:\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
