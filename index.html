@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pesquisa de garantia estendida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f4f8,#0d1320);--card:light-dark(#ffffff,#161f31);--ink:light-dark(#1b2638,#e7ecf4);--mute:light-dark(#5a6a80,#9eabc0);--line:light-dark(#d8dfea,#2a3652);--tile:light-dark(#eef2f7,#1d2840);--navy:#1c2b4a;--blue:light-dark(#0a4f9c,#5b9be0);--ok:light-dark(#1e7b4a,#4cc287);--bad:light-dark(#c0392b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+.top{background:#0a4f9c;color:#fff;padding:12px max(4vw,16px) 0}
+.top h1{font-size:clamp(20px,3vw,26px);line-height:1.1;margin:0 0 2px;font-weight:800}
+.top p{margin:0 0 10px;opacity:.85;font-size:14px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:10px 16px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label.addph:focus-within{outline:3px solid #f5b400;outline-offset:2px}
+main{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 64px}
+.hide{display:none!important}
+h2{font-size:20px;margin:0 0 12px;line-height:1.2}
+h3{font-size:17px;margin:0 0 8px}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 14px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:var(--mute)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:light-dark(#fff,#0f1727);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:120px;resize:vertical}
+button{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:#0a4f9c;border-color:#0a4f9c;color:#fff}
+button.ghost{background:transparent}
+button.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.bar .sp{flex:1}
+.msg{padding:10px 14px;border-radius:10px;background:var(--tile);margin-bottom:14px}
+.msg.err{background:light-dark(#fde8e6,#3a1512);color:var(--bad)}
+.chip{display:inline-block;padding:2px 10px;border-radius:99px;color:#fff;font-size:13px;font-weight:700}
+.vlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.vc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;text-align:left;font-weight:400;min-height:0}
+.vc b{font-size:17px}
+.vc .meta{font-size:14px;color:var(--mute)}
+.prog{height:6px;background:var(--tile);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok)}
+.empty{text-align:center;padding:36px 16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:20px 0 0;text-align:left}
+.steps div{background:var(--tile);border-radius:12px;padding:14px}
+.item{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:light-dark(#fbfcfe,#121a2b)}
+.item header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.item header select{flex:1 1 260px}
+.fxinfo{font-size:14px;margin:0 0 10px}
+.ge{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.ge label span.p{font-weight:700;color:var(--blue);font-size:14px}
+.badge{font-size:13px;font-weight:700}
+.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+.ck{display:grid;gap:10px}
+.ckr{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.seg{display:flex;gap:6px}
+.seg button{min-width:64px;padding:8px 12px}
+.seg button[aria-pressed=true][data-v="Sim"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button[aria-pressed=true][data-v="Não"]{background:var(--bad);border-color:var(--bad);color:#fff}
+.seg button[aria-pressed=true][data-v="N/A"]{background:var(--mute);border-color:var(--mute);color:#fff}
+.phs{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.phs figure{margin:0;position:relative;width:96px;height:96px;border-radius:10px;overflow:hidden;background:var(--tile)}
+.phs img{width:100%;height:100%;object-fit:cover;display:block}
+.phs figure button{position:absolute;top:4px;right:4px;min-height:32px;min-width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0}
+label.addph{width:96px;height:96px;border:2px dashed var(--line);border-radius:10px;align-items:center;justify-content:center;text-align:center;cursor:pointer;font-size:13px;color:var(--mute)}
+label.addph input{position:absolute;opacity:0;width:1px;height:1px}
+.confirm{background:light-dark(#fff4d6,#3a300f);border-radius:12px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+table{border-collapse:collapse;width:100%}
+.rt th,.rt td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+.rt th{background:var(--navy);color:#fff;font-weight:600}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+.ctl label{min-width:170px}
+.ctl label.chk{flex-direction:row;align-items:center;gap:8px;min-height:44px;font-weight:400;min-width:0}
+input[type=checkbox]{width:22px;height:22px;min-height:0;padding:0;margin:0;accent-color:#0a4f9c}
+details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+.fxinfo b{color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.ge{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){button,nav a{transition:background .15s}}
+@media print{.top,.ctl,#v-coleta,#v-roteiro,.noprint{display:none!important}main{padding:0;max-width:none}}
+</style>
+<style id="paper">
+.sheet{background:#fff;color:#1b2638;width:100%;max-width:1120px;margin:0 auto 28px;aspect-ratio:297/210;padding:clamp(18px,3.4%,40px) clamp(16px,4.4%,48px) 0;display:flex;flex-direction:column;box-shadow:0 2px 14px rgba(15,30,60,.14);font-family:"Noto Sans",system-ui,sans-serif;font-size:14px;line-height:1.5;position:relative}
+.sheet *{box-sizing:border-box}
+.sheet .sh{display:flex;gap:24px;align-items:center;justify-content:space-between;border-bottom:1.5px solid #3f8fd6;padding-bottom:8px;font-size:12px}
+.sheet .sh b{font-weight:700;letter-spacing:.01em}
+.sheet .sh span{color:#4b5a70}
+.sheet .st{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:18px 0 2px;color:#1c2b4a;font-weight:800}
+.sheet .ss{margin:0 0 14px;color:#4b5a70}
+.sheet .body{flex:1}
+.sheet .sf{margin-top:auto;display:flex;justify-content:space-between;gap:16px;border-top:1px solid #d6dde8;padding:10px 0 12px;font-size:11px;color:#4b5a70}
+.sheet .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.sheet .tile{background:#eef2f7;border-radius:8px;padding:12px 16px}
+.sheet .tile small{display:block;font-size:11px;font-weight:700;color:#4b5a70;text-transform:uppercase}
+.sheet .tile b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.15;color:#1c2b4a}
+.sheet .tile b.bad{color:#c0392b}
+.sheet .lbl{font-size:12px;font-weight:700;color:#2b5d9c;text-transform:uppercase;margin:12px 0 6px}
+.sheet table{border-collapse:collapse;width:100%;font-size:13px}
+.sheet th{background:#1c2b4a;color:#fff;font-weight:600;text-align:left;padding:7px 10px}
+.sheet td{padding:6px 10px;border-bottom:1px solid #e2e7ef}
+.sheet tbody tr:nth-child(even) td{background:#f5f7fa}
+.sheet td.n,.sheet th.n{text-align:right;white-space:nowrap}
+.sheet td.c,.sheet th.c{text-align:center}
+.sheet .bad{color:#c0392b;font-weight:700}
+.sheet .ok{color:#1e7b4a;font-weight:700}
+.sheet .dist{display:flex;height:12px;border-radius:3px;overflow:hidden;background:#e2e7ef;min-width:120px}
+.sheet .dist i{display:block;height:100%}
+.sheet .dist .s{background:#1e7b4a}.sheet .dist .n{background:#d9675a}
+.sheet .key{display:inline-flex;gap:14px;font-size:12px;margin-left:14px;font-weight:400;text-transform:none;color:#1b2638}
+.sheet .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.sheet .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+.sheet .info{background:#eef2f7;border-radius:8px;padding:9px 16px;display:flex;gap:6px 26px;flex-wrap:wrap;margin-bottom:12px}
+.sheet .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sheet .chips div{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid;border-radius:6px;padding:6px 12px;font-size:12.5px}
+.sheet .chips div b{font-size:14px}
+.sheet .chips .ok{background:#e8f5ee;border-color:#b9dcc8;color:#1b2638}.sheet .chips .ok b{color:#1e7b4a}
+.sheet .chips .bad{background:#fbeceb;border-color:#efc3be;color:#1b2638;font-weight:400}.sheet .chips .bad b{color:#c0392b}
+.sheet .chips .neu{background:#f2f4f7;border-color:#d6dde8;color:#1b2638}.sheet .chips .neu b{color:#4b5a70}
+.sheet .fotos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sheet .fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block;background:#eef2f7}
+.sheet .fotos img:first-child{grid-column:span 2;grid-row:span 2}
+.sheet .relato{text-align:justify;margin:0 0 8px;white-space:pre-wrap}
+.sheet .hb{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}
+.sheet .hb .tr{background:#eef2f7;height:14px;border-radius:3px;overflow:hidden}
+.sheet .hb .tr i{display:block;height:100%}
+.sheet ul.itens{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.sheet ul.itens li b{display:block;color:#1c2b4a}
+.sheet.cover{background:#0a4f9c;color:#fff;border-left:10px solid #45b4f0;padding-top:clamp(24px,5%,56px)}
+.sheet.cover .sf{border-top:0;color:#dbe8f7}
+.sheet.cover .org b{font-size:18px;display:block}
+.sheet.cover .org small{font-size:12px;opacity:.85}
+.sheet.cover .mid{margin-top:auto;margin-bottom:auto}
+.sheet.cover .mid small{display:block;font-weight:700;font-size:12px;opacity:.85;margin-bottom:10px}
+.sheet.cover h1{font-size:clamp(30px,5.2vw,54px);line-height:1.08;margin:0 0 18px;font-weight:800}
+.sheet.cover .per{font-size:clamp(15px,1.8vw,19px)}
+.sheet.cover hr{border:0;border-top:1.5px solid #3f8fd6;margin:22px 0 14px}
+.sheet .tw{overflow-x:auto}
+.sheet table.pad th{text-align:center;padding:5px 8px;border:1px solid #33456a}
+.sheet table.pad td{padding:3px 10px;font-size:12px;border:1px solid #e2e7ef}
+.sheet table.pad tbody tr:nth-child(even) td{background:none}
+.sheet table.pad td.cat{font-weight:700;background:#eef2f7;text-align:center;vertical-align:middle;width:22%}
+.sheet table.pad tr.g td{border-top:2px solid #9fb0c8}
+.sheet table.pad td.vazio{color:#b3bccb}
+.sheet .est{color:#7a8699;font-style:italic}
+.sheet small.fx{display:block;color:#4b5a70;font-size:11.5px}
+@media(max-width:700px){.sheet{aspect-ratio:auto}.sheet .cols{grid-template-columns:minmax(0,1fr)}.sheet .chips{grid-template-columns:minmax(0,1fr)}}
+@media print{@page{size:A4 landscape;margin:0}body{background:#fff}.sheet{width:297mm;max-width:none;height:210mm;aspect-ratio:auto;margin:0;box-shadow:none;break-after:page;overflow:hidden}.sheet.long{height:auto;min-height:210mm;overflow:visible}.sheet thead{display:table-header-group}.sheet tr{break-inside:avoid}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>Garantia estendida — cliente oculto</h1>
+  <p>Lançamento das visitas e relatório da pesquisa de preço</p>
+  <nav>
+    <a href="#coleta" id="t-coleta">Coleta</a>
+    <a href="#roteiro" id="t-roteiro">Roteiro</a>
+    <a href="#relatorio" id="t-relatorio">Relatório</a>
+  </nav>
+</header>
+
+<main id="v-coleta"><p class="mute">Carregando…</p></main>
+
+<main id="v-roteiro" class="hide">
+  <h2>Roteiro do cliente oculto</h2>
+  <div class="card">
+    <h3>A história</h3>
+    <p>"Estou me mudando e montando a casa. Quero um orçamento destes itens, com a garantia estendida de 1, 2 e 3 anos." Assim dá para perguntar 10 produtos de uma vez e pedir o orçamento por escrito.</p>
+    <h3>Na loja</h3>
+    <ol>
+      <li>Escolha produto da própria loja (exposto ou do estoque dela). Se disserem que vem de parceiro ou do site, troque.</li>
+      <li>Procure um produto com preço dentro do alvo da visita. Não precisa ser o modelo do exemplo. O site encaixa o preço na faixa da planilha padrão sozinho.</li>
+      <li>Pergunte a garantia de +12, +24 e +36 meses e anote o valor total.</li>
+      <li>O preço na loja física muda: anote de onde veio cada valor (etiqueta, vendedor, orçamento ou tela) e fotografe a etiqueta e o orçamento.</li>
+      <li>Se der: "Se eu levar um modelo um pouco mais caro, a garantia muda?" Anote a faixa que o vendedor disser.</li>
+      <li>Não assine, não pague, não dê cartão. Não grave conversas.</li>
+      <li>Lance tudo aqui até 1 hora depois de sair da loja.</li>
+    </ol>
+  </div>
+  <div id="listas"></div>
+</main>
+
+<main id="v-relatorio" class="hide">
+  <div class="ctl noprint">
+    <label for="r-loja">Loja<select id="r-loja"><option value="">Todas</option></select></label>
+    <label for="r-cid">Cidade<select id="r-cid"><option value="">Todas</option></select></label>
+    <label class="chk" for="r-est"><input type="checkbox" id="r-est" checked>Completar faixas sem cotação com estimativa (≈)</label>
+    <button id="b-xlsx" class="pri">Baixar planilha padrão (.xlsx)</button>
+    <button id="b-html">Baixar relatório</button>
+    <button id="b-csv">Exportar CSV</button>
+    <button id="b-copy">Copiar CSV</button>
+    <button id="b-cfg" class="ghost hide">Editar capa</button>
+  </div>
+  <div id="r-msg" class="noprint"></div>
+  <div id="cfgbox" class="card noprint hide">
+    <h2>Capa do relatório</h2>
+    <div class="grid">
+      <label for="c-empresa">Área ou empresa<input id="c-empresa"></label>
+      <label for="c-regiao">Região<input id="c-regiao" placeholder="Ex.: Rondônia"></label>
+    </div>
+    <label for="c-obj" style="margin-top:12px">Objetivo<textarea id="c-obj"></textarea></label>
+    <div class="row" style="margin-top:12px"><button id="c-save" class="pri">Salvar capa</button><button id="c-close" class="ghost">Fechar</button></div>
+  </div>
+  <div id="rep"></div>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supa.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- faixas: planilha padrão "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress ----------
+   [código, nome, nome na planilha, [[de, até], …]] na mesma ordem e com os mesmos valores das linhas 4 a 122 da planilha */
+const PADRAO=[
+ ['BIC','Bicicleta','Bicicleta',[[0.01,200],[200.01,400],[400.01,600],[600.01,1200],[1200.01,1800],[1800.01,2400],[2400.01,3000],[3000.01,4000]]],
+ ['CEL','Celular','Celular',[[900.01,1100],[1100.01,1400],[1400.01,1700],[1700.01,2000],[2000.01,2500],[2500.01,3000],[3000.01,3500],[3500.01,4500],[4500.01,5500],[5500.01,6500],[6500.01,7500],[7500.01,8500],[8500.01,10000],[10000.01,11000],[11000.01,12000]]],
+ ['FOG','Fogão','FOGAO',[[600.01,1000],[1000.01,1500],[1500.01,2000],[2000.01,2500],[2500.01,3000],[3000.01,3500],[3500.01,4000],[4000.01,4500],[4500.01,5000],[5000.01,5500],[5500.01,6000]]],
+ ['FRZ','Freezer','FREEZER',[[1000.01,1500],[1500.01,2000],[2000.01,2500],[2500.01,3000],[3000.01,3500],[3500.01,4000],[4000.01,4500],[4500.01,5000],[5000.01,5500],[5500.01,6000],[6000.01,6500],[6500.01,7000],[7000.01,7500],[7500.01,8000],[8000.01,8500],[8500.01,9000],[9000.01,9500],[9500.01,10000]]],
+ ['LAV','Lavadora','LAVADORA ROUPA',[[700.01,800],[800.01,1000],[1000.01,1200],[1200.01,1500],[1500.01,1900],[1900.01,2500],[2500.01,3200],[3200.01,3900],[3900.01,4700],[4700.01,5500],[5500.01,6300],[6300.01,7000],[7000.01,8000]]],
+ ['NOT','Notebook','NoteBook',[[0.01,1000],[1000.01,1100],[1100.01,1200],[1200.01,1300],[1300.01,1500],[1500.01,2000],[2000.01,2500],[2500.01,3000],[3000.01,4000],[4000.01,5000],[5000.01,6000],[6000.01,7000]]],
+ ['POR','Portáteis','PORTATEIS (LIQUIDIFICADOR, VENTILADOR, FERRO PASSAR)',[[100.01,120],[120.01,150],[150.01,200],[200.01,250],[250.01,300],[300.01,450]]],
+ ['REF','Refrigerador','REFRIGERADOR',[[1500.01,2000],[2000.01,2500],[2500.01,3000],[3000.01,3500],[3500.01,4000],[4000.01,4500],[4500.01,5000],[5000.01,5500],[5500.01,6000],[6000.01,6600],[6600.01,7200],[7200.01,7800],[7800.01,8500],[8500.01,9200],[9200.01,10000]]],
+ ['TV','TV','TV',[[900.01,1250],[1250.01,1700],[1700.01,2200],[2200.01,2800],[2800.01,3500],[3500.01,4200],[4200.01,4900],[4900.01,5500],[5500.01,6000],[6000.01,6500.01],[6500.01,7200],[7200.01,8000]]],
+ ['AUD','Áudio','AUDIO (EXEMPLO JBL)',[[1200.01,1600],[1600.01,2200],[2200.01,3000],[3000.01,4000],[4000.01,5000],[5000.01,6000],[6000.01,7000],[7000.01,8000],[8000.01,10000]]]
+];
+const FX=[];
+PADRAO.forEach(([cod,cat,orig,ls])=>ls.forEach(([de,ate],i)=>FX.push({id:cod+'-'+String(i+1).padStart(2,'0'),cod,cat,orig,n:i+1,de,ate,lin:4+FX.length})));
+const CAT=Object.fromEntries(PADRAO.map(([cod,cat,orig])=>[cod,{cod,cat,orig,fx:FX.filter(f=>f.cod===cod)}]));
+/* faixa do padrão para um preço: busca de trás para frente porque a planilha traz TV 6.000,01–6.500,01 e 6.500,01–7.200 */
+function faixaDe(cod,p){const c=CAT[cod];if(!c||!(p>0))return null;const q=Math.round(p*100)/100;for(let i=c.fx.length-1;i>=0;i--){const f=c.fx[i];if(q>=f.de&&q<=f.ate)return f}return false}
+
+/* ---------- roteiro: 3 níveis por categoria, cada um junta faixas inteiras do padrão ---------- */
+/* [código, [[até, o que procurar] × 3]] */
+const NIVEIS=[
+ ['BIC',[[600,'Bicicleta infantil aro 12–20'],[1800,'Bicicleta aro 26/29 com marchas'],[4000,'Alumínio premium / elétrica de entrada']]],
+ ['CEL',[[2000,'Smartphone de entrada (Galaxy A07/A17, Moto G06/G17)'],[5500,'Intermediário (Galaxy A27/A37/A57, Moto G77)'],[12000,'Topo de linha (Galaxy S, iPhone)']]],
+ ['FOG',[[1500,'Fogão 4 bocas de piso'],[3000,'Fogão 5 bocas, acendimento automático / mesa de vidro'],[6000,'Fogão 5–6 bocas inox premium / cooktop + forno']]],
+ ['FRZ',[[2500,'Freezer horizontal 100–300 L'],[4500,'Horizontal 300–500 L ou vertical 230–300 L'],[10000,'Vertical frost free grande / horizontal 500 L+']]],
+ ['LAV',[[1500,'Lavadora semiautomática (tanquinho) 10–20 kg'],[3200,'Lavadora automática 13–18 kg'],[8000,'Lava e seca / abertura frontal']]],
+ ['NOT',[[2500,'Notebook de entrada (Celeron / Chromebook)'],[4000,'Core i3/i5 ou Ryzen 3/5 básico'],[7000,'Core i5/i7 ou Ryzen 5/7, 16 GB']]],
+ ['POR',[[150,'Ferro de passar / liquidificador básico / ventilador 30 cm'],[250,'Liquidificador 1100 W+ / ventilador 40 cm'],[450,'Ventilador de coluna ou parede / liquidificador alta potência']]],
+ ['REF',[[3000,'Geladeira 1 porta ou duplex até ~400 L'],[5000,'Duplex frost free 400–480 L / inverter'],[10000,'Inverse, French door ou side by side']]],
+ ['TV',[[1700,'Smart TV 32" a 43"'],[3500,'Smart TV 43" a 55" 4K'],[8000,'Smart TV 65" ou maior / QLED / Mini-LED']]],
+ ['AUD',[[2200,'Caixa de som grande (JBL Charge/Boombox, PartyBox Essential)'],[4000,'JBL PartyBox Encore 2 / Club 120 / Boombox 4'],[10000,'JBL PartyBox 320/710 / home theater premium']]]
+];
+const NIV=['','Básico','Intermediário','Premium'];
+const VIS_DO_NIV={1:1,2:2,3:3};
+const VISITA={1:'Visita 1 – Básico',2:'Visita 2 – Intermediário',3:'Visita 3 – Premium',0:'Avulsa'};
+const ALVOS=[];
+NIVEIS.forEach(([cod,ls])=>{let ini=0;ls.forEach(([ate,o],i)=>{const fs=CAT[cod].fx.filter(f=>f.de>ini&&f.ate<=ate+0.01);ALVOS.push({id:cod+':'+(i+1),cod,cat:CAT[cod].cat,n:i+1,v:VIS_DO_NIV[i+1],de:fs[0].de,ate:fs[fs.length-1].ate,fx:fs,o});ini=ate})});
+const alvo=id=>ALVOS.find(a=>a.id===id);
+const GE=[['ge12','+12 meses'],['ge24','+24 meses'],['ge36','+36 meses']];
+/* itens salvos antes das faixas do padrão guardavam só "faixa" = REF-2 etc. */
+function normIt(it){if(it&&!it.cat&&it.faixa){const [c,n]=String(it.faixa).split('-');if(CAT[c]){it.cat=c;if(!it.alvo&&/^\d$/.test(n||''))it.alvo=c+':'+n}}return it}
+const fxDo=it=>faixaDe(it.cat,it.preco);
+
+const LOJAS=['Magalu','Casas Bahia','Martinello','Novalar'];
+const COR={'Magalu':'#0f6cbd','Casas Bahia':'#c00000','Martinello':'#e26b0a','Novalar':'#548235'};
+const ORIGENS=['Etiqueta / cartaz','Vendedor (falado)','Orçamento impresso / WhatsApp','Tela do sistema'];
+const SEGS=['Luizaseg','Zurich','Cardif','Assurant','Outra','Não informou'];
+/* [campo, pergunta, resposta boa] */
+const CHECK=[
+ ['ofereceu','Ofereceu a garantia sem eu pedir?','Sim'],
+ ['prazos','Informou os valores de 12, 24 e 36 meses?','Sim'],
+ ['seguradora','Informou a seguradora?','Sim'],
+ ['orcamento','Deu orçamento por escrito?','Sim'],
+ ['etiqueta','Preço da etiqueta igual ao informado?','Sim'],
+ ['cpf','Pediu CPF para simular?',null],
+ ['condicionou','Condicionou desconto à compra da garantia?','Não']
+];
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+
+/* ---------- formatos ---------- */
+const brl=v=>v==null||v===''||!isFinite(v)?'—':Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pc=v=>v==null||!isFinite(v)?'—':(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const n2=v=>v==null||v===''||!isFinite(v)?'':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function parseBR(s){s=String(s??'').trim().replace(/^R\$\s*/i,'').replace(/\s/g,'');if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:null}
+const dBR=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):(s||'—');
+const pad=n=>String(n).padStart(2,'0');
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const agora=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const pct=(it,k)=>it&&it.preco>0&&it[k]>0?it[k]/it.preco:null;
+const avg=a=>{a=a.filter(x=>x!=null&&isFinite(x));return a.length?a.reduce((s,x)=>s+x,0)/a.length:null};
+const lojaNome=v=>v.loja==='Outra'?(v.lojaOutra||'Outra'):(v.loja||'—');
+const corLoja=n=>COR[n]||'#4b5a70';
+const nid=()=>Math.random().toString(36).slice(2,9);
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---------- estado ---------- */
+let db=null,assets=null,dl=null,usr=null,podeEscrever=null,podeEditar=false;
+let visitas=[],carregou=false,cfg={},view='coleta',edit=null,dirty=false,lento=false,somenteLeitura=false;
+const V=$('#v-coleta');
+
+/* ---------- roteiro ---------- */
+const nFx=a=>a.fx.length===1?'faixa '+a.fx[0].n:'faixas '+a.fx[0].n+' a '+a.fx[a.fx.length-1].n;
+$('#listas').innerHTML=[1,2,3].map(v=>`<div class="card"><h3>${VISITA[v]}</h3><div class="scroll"><table class="rt stack"><thead><tr><th>Categoria</th><th>Preço do produto</th><th>Faixas do padrão</th><th>O que procurar</th></tr></thead><tbody>${ALVOS.filter(a=>a.v===v).map(a=>`<tr><td>${a.cat}</td><td>${brl(a.de)} a ${brl(a.ate)}</td><td>${nFx(a)}</td><td>${esc(a.o)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')
+ +`<details class="card"><summary>As ${FX.length} faixas da planilha padrão</summary><p class="mute">Cada preço lançado cai sozinho numa destas faixas. É nelas que o relatório e a planilha baixada mostram o valor da garantia.</p><div class="scroll"><table class="rt stack"><thead><tr><th>Categoria</th><th>Faixa</th><th>De</th><th>Até</th></tr></thead><tbody>${FX.map(f=>`<tr><td>${f.cat}</td><td>${f.n}</td><td>${brl(f.de)}</td><td>${brl(f.ate)}</td></tr>`).join('')}</tbody></table></div></details>`;
+
+/* ---------- rotas ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  view=['coleta','roteiro','relatorio'].includes(h)?h:'coleta';
+  for(const k of ['coleta','roteiro','relatorio']){
+    $('#v-'+k).classList.toggle('hide',k!==view);
+    const t=$('#t-'+k); if(k===view)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');
+  }
+  render();
+}
+addEventListener('hashchange',route);
+
+function render(){
+  if(view==='coleta'){ if(edit){ if(!V.querySelector('#ed'))renderEditor(); } else renderLista(); }
+  if(view==='relatorio')renderRelatorio();
+}
+
+/* ---------- lista de visitas ---------- */
+function renderLista(){
+  if(!db&&carregou){V.innerHTML=`<div class="msg">Entre com seu e-mail (acima) para lançar e ver as visitas.</div>`;return}
+  if(!carregou){V.innerHTML=`<p class="mute">${lento?'Não foi possível buscar as visitas ainda. Verifique a conexão; a lista aparece assim que o banco responder.':'Carregando visitas…'}</p>`;return}
+  const rasc=store.get('ge-rascunho');
+  const novo=(podeEscrever!==false&&!somenteLeitura)?`<button class="pri" id="nova">Nova visita</button>`:'';
+  const aviso=podeEscrever===false||somenteLeitura?`<div class="msg">Você pode ver as visitas, mas não lançar. Peça ao responsável pela pesquisa para liberar o seu e-mail.</div>`:'';
+  const r=rasc&&rasc.id?`<div class="confirm"><span>Há um rascunho não salvo (${esc(lojaNome(rasc))}, ${dBR(rasc.data)}).</span><button id="rasc-abrir" class="pri">Continuar</button><button id="rasc-desc" class="ghost">Descartar</button></div>`:'';
+  const vs=[...visitas].sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.hora||'').localeCompare(a.hora||''));
+  let corpo;
+  if(!vs.length){
+    corpo=`<div class="card empty"><h2>Nenhuma visita lançada ainda</h2><p class="mute">Cada visita é um orçamento de até 10 produtos numa loja. Tudo fica salvo no banco e entra no relatório.</p>${novo}
+    <div class="steps"><div><b>1. Dados da visita</b><br><span class="mute">Loja, cidade, filial, data e qual das 3 visitas.</span></div><div><b>2. Produtos e garantia</b><br><span class="mute">Preço do produto e da garantia de 12, 24 e 36 meses, com a origem do preço.</span></div><div><b>3. Fotos e checklist</b><br><span class="mute">Etiqueta, orçamento e como foi o atendimento.</span></div></div></div>`;
+  }else{
+    corpo=`<div class="vlist">${vs.map(v=>{const its=(v.itens||[]);const ok=its.filter(it=>it.preco>0).length;const tot=Math.max(its.length,1);const nf=(v.fotos||[]).length+its.reduce((s,it)=>s+(it.fotos||[]).length,0);const ln=lojaNome(v);
+      return `<button class="vc" data-abrir="${esc(v.id)}"><span><span class="chip" style="background:${corLoja(ln)}">${esc(ln)}</span></span><b>${esc(v.cidade||'Cidade não informada')}${v.filial?' – '+esc(v.filial):''}</b><span class="meta">${dBR(v.data)}${v.hora?' · '+esc(v.hora):''} · ${esc(VISITA[v.visita]??'')}</span><span class="meta">${ok} de ${its.length} produtos com preço · ${nf} foto${nf===1?'':'s'}</span><span class="prog"><i style="width:${Math.round(ok/tot*100)}%"></i></span></button>`}).join('')}</div>`;
+  }
+  V.innerHTML=`${aviso}${r}<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">Visitas (${vs.length})</h2>${vs.length?novo:''}</div>${corpo}`;
+}
+
+V.addEventListener('click',ev=>{
+  const t=ev.target.closest('button,[data-abrir]'); if(!t)return;
+  if(t.id==='nova')return abrir(null);
+  if(t.dataset.abrir)return abrir(t.dataset.abrir);
+  if(t.id==='rasc-abrir'){edit=store.get('ge-rascunho');edit.itens=(edit.itens||[]).map(normIt);dirty=true;return renderEditor()}
+  if(t.id==='rasc-desc'){store.del('ge-rascunho');return renderLista()}
+});
+
+function abrir(id){
+  if(id){const v=visitas.find(x=>x.id===id);if(!v)return;edit=JSON.parse(JSON.stringify(v));edit._novo=false}
+  else{edit={id:db.collection('visitas').doc().id,_novo:true,loja:'',lojaOutra:'',cidade:store.get('ge-cidade')||'',filial:'',data:hoje(),hora:agora(),visita:1,pesquisador:store.get('ge-pesq')||'',seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],itens:[]}}
+  edit.itens=(edit.itens||[]).map(it=>normIt({...it,k:it.k||nid(),fotos:it.fotos||[]}));
+  edit.fotos=edit.fotos||[];edit.checklist=edit.checklist||{};
+  dirty=false;renderEditor();scrollTo(0,0);
+}
+
+/* ---------- editor ---------- */
+const fld=(f,lab,val,extra='',i=null,num=false)=>{const id='f-'+f+(i!=null?'-'+edit.itens[i].k:'');return `<label for="${id}">${lab}<input id="${id}" data-f="${f}"${i!=null?` data-i="${i}"`:''}${num?' data-n inputmode="decimal" placeholder="0,00"':''} value="${esc(num?n2(val):val)}" ${extra}></label>`};
+const selF=(f,lab,opts,val,i=null)=>{const id='f-'+f+(i!=null?'-'+edit.itens[i].k:'');return `<label for="${id}">${lab}<select id="${id}" data-f="${f}"${i!=null?` data-i="${i}"`:''}>${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o||'Escolha…'];return `<option value="${esc(v)}"${String(v)===String(val??'')?' selected':''}>${esc(t)}</option>`}).join('')}</select></label>`};
+const catOpts=val=>`<option value="">Categoria…</option>`+PADRAO.map(([cod,cat])=>`<option value="${cod}"${cod===val?' selected':''}>${cat}</option>`).join('');
+const novoItem=(cat='',al='')=>({k:nid(),cat,alvo:al,produto:'',preco:null,origem:'',precoSite:null,ge12:null,ge24:null,ge36:null,valeDe:null,valeAte:null,obs:'',fotos:[]});
+const fotosHTML=(list,key)=>`<div id="ph-${key}"><div class="phs">${(list||[]).map((id,j)=>`<figure><img src="${window.FOTO_URL}${encodeURIComponent(id)}" alt="Foto ${j+1}" loading="lazy"><button type="button" data-rmph="${key}|${j}" aria-label="Remover foto">×</button></figure>`).join('')}${assets?`<label class="addph">Adicionar foto<input type="file" accept="image/*" multiple data-ph="${key}"></label>`:''}</div>${assets?'':'<p class="mute" style="font-size:13px;margin:6px 0 0">Envio de fotos indisponível para o seu acesso.</p>'}</div>`;
+function refreshFotos(){if(!edit)return;const b=$('#ph-v');if(b)b.outerHTML=fotosHTML(edit.fotos,'v');edit.itens.forEach((it,i)=>{const x=$('#ph-'+i);if(x)x.outerHTML=fotosHTML(it.fotos,i)})}
+
+const alvoDo=it=>{const a=alvo(it.alvo);return a&&a.cod===it.cat?a:null};
+function fxInfo(it){
+  const c=CAT[it.cat];if(!c)return 'Escolha a categoria do produto.';
+  const a=alvoDo(it),f=fxDo(it);let s='';
+  if(a)s+=`<b>Procurar (${NIV[a.n].toLowerCase()}):</b> ${esc(a.o)}, de ${brl(a.de)} a ${brl(a.ate)}. `;
+  if(f)s+=`<b>Faixa do padrão:</b> ${brl(f.de)} a ${brl(f.ate)} (faixa ${f.n} de ${c.fx.length} de ${c.cat})${a&&(it.preco<a.de||it.preco>a.ate)?'. Fora do alvo desta visita, mas vale para a tabela':''}.`;
+  else if(f===false)s+=`<b>Fora do padrão:</b> a planilha vai de ${brl(c.fx[0].de)} a ${brl(c.fx[c.fx.length-1].ate)} para ${c.cat}. Confira o preço ou troque o produto.`;
+  else if(!a)s+=`A planilha padrão tem ${c.fx.length} faixas de ${c.cat}, de ${brl(c.fx[0].de)} a ${brl(c.fx[c.fx.length-1].ate)}.`;
+  return s;
+}
+function dentroBadge(it){const f=fxDo(it);return f==null?'':f?`<span class="badge ok">Faixa ${f.n} do padrão</span>`:'<span class="badge bad">Fora do padrão</span>'}
+function itemHTML(it,i){
+  return `<article class="item" data-k="${it.k}">
+   <header><select id="f-cat-${it.k}" aria-label="Categoria" data-f="cat" data-i="${i}">${catOpts(it.cat)}</select><button type="button" class="ghost" data-rmitem="${i}">Remover</button></header>
+   <p class="fxinfo mute" id="fi-${it.k}">${fxInfo(it)}</p>
+   <div class="grid">
+    ${fld('produto','Produto visto (marca e modelo)',it.produto,'placeholder="N/D se a loja não tiver"',i)}
+    <label for="f-preco-${it.k}">Preço do produto à vista (R$) <span id="db-${it.k}">${dentroBadge(it)}</span><input id="f-preco-${it.k}" data-f="preco" data-i="${i}" data-n inputmode="decimal" placeholder="0,00" value="${esc(n2(it.preco))}"></label>
+    ${selF('origem','De onde veio o preço',['',...ORIGENS],it.origem,i)}
+    ${fld('precoSite','Preço no site hoje (opcional)',it.precoSite,'',i,true)}
+   </div>
+   <div class="ge">${[['ge12','+12 meses'],['ge24','+24 meses'],['ge36','+36 meses']].map(([k,l])=>`<label for="f-${k}-${it.k}">Garantia ${l} (R$)<input id="f-${k}-${it.k}" data-f="${k}" data-i="${i}" data-n inputmode="decimal" placeholder="0,00" value="${esc(n2(it[k]))}"><span class="p" id="p-${k}-${it.k}">${pct(it,k)!=null?pc(pct(it,k))+' do produto':''}</span></label>`).join('')}</div>
+   <div class="grid">
+    ${fld('valeDe','Vendedor disse que vale de (R$)',it.valeDe,'',i,true)}
+    ${fld('valeAte','até (R$)',it.valeAte,'',i,true)}
+    ${fld('obs','Observação',it.obs,'placeholder="Ex.: 10x de 39,90; desconto na garantia"',i)}
+   </div>
+   <p style="margin:12px 0 0;font-weight:600;font-size:14px">Fotos da etiqueta / orçamento</p>
+   ${fotosHTML(it.fotos,i)}
+  </article>`;
+}
+function renderEditor(){
+  const e=edit;
+  V.innerHTML=`<div id="ed">
+  <div class="bar"><button type="button" class="ghost" id="voltar">← Visitas</button><span class="sp"></span><span id="edstat" class="mute" role="status"></span><button type="button" class="pri" id="salvar">Salvar</button></div>
+  <div id="edmsg"></div>
+  <h2 style="font-size:26px">${e._novo?'Nova visita':'Visita'}</h2>
+  <section class="card"><h2>Dados da visita</h2><div class="grid">
+    ${selF('loja','Loja',['',...LOJAS,'Outra'],e.loja)}
+    <span id="w-lojaOutra" class="${e.loja==='Outra'?'':'hide'}">${fld('lojaOutra','Nome da loja',e.lojaOutra)}</span>
+    ${fld('cidade','Cidade',e.cidade,'autocomplete="address-level2"')}
+    ${fld('filial','Filial / endereço',e.filial)}
+    ${fld('data','Data',e.data,'type="date"')}
+    ${fld('hora','Hora',e.hora,'type="time"')}
+    ${selF('visita','Qual visita',[[1,VISITA[1]],[2,VISITA[2]],[3,VISITA[3]],[0,VISITA[0]]],e.visita)}
+    ${fld('pesquisador','Pesquisador(a)',e.pesquisador,'autocomplete="name"')}
+    ${selF('seguradora','Seguradora (do orçamento/folheto)',['',...SEGS],e.seguradora)}
+    ${fld('outrosSeguros','Outros seguros oferecidos',e.outrosSeguros,'placeholder="Ex.: roubo e furto"')}
+  </div><p class="mute" style="font-size:13px;margin:10px 0 0">O nome do pesquisador fica no banco para controle, mas não aparece no relatório.</p></section>
+  <section class="card"><h2>Produtos cotados</h2>
+    <p class="mute" style="margin-top:0">Um bloco por produto. Escolha a categoria e digite o preço: o site encaixa o produto na faixa da planilha padrão e calcula o % da garantia. O preço da loja física muda: diga sempre de onde veio o valor.</p>
+    <div class="row" style="margin-bottom:12px"><button type="button" id="prefill">Criar os 10 itens desta visita</button><button type="button" id="additem">+ Produto</button></div>
+    <div id="itens">${e.itens.map(itemHTML).join('')}</div>
+    ${e.itens.length>2?'<button type="button" id="additem2">+ Produto</button>':''}
+  </section>
+  <section class="card"><h2>Checklist do atendimento</h2><div class="ck">${CHECK.map(([k,q])=>`<div class="ckr"><span>${q}</span><span class="seg" role="group" aria-label="${esc(q)}">${['Sim','Não','N/A'].map(o=>`<button type="button" data-ck="${k}" data-v="${o}" aria-pressed="${e.checklist[k]===o}">${o}</button>`).join('')}</span></div>`).join('')}</div></section>
+  <section class="card"><h2>Relato do atendimento</h2><label for="f-relato">Como foi o atendimento, o que o vendedor disse sobre a garantia<textarea id="f-relato" data-f="relato">${esc(e.relato)}</textarea></label></section>
+  <section class="card"><h2>Fotos da visita</h2><p class="mute" style="margin-top:0">Orçamento completo, folheto da garantia, fachada. As fotos são reduzidas antes do envio.</p>${fotosHTML(e.fotos,'v')}</section>
+  <div class="row"><button type="button" class="pri" id="salvar2">Salvar visita</button>${e._novo?'':'<button type="button" class="danger" id="excluir">Excluir visita</button>'}</div>
+  <div id="excbox"></div>
+  </div>`;
+  stat();
+}
+function stat(t){const s=$('#edstat');if(s)s.textContent=t||(dirty?'Alterações não salvas':(edit&&!edit._novo?'Salvo':''))}
+function msg(t,err=true,box='#edmsg'){const b=$(box);if(b)b.innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''}
+let tRasc=null;
+function mudou(){dirty=true;stat();clearTimeout(tRasc);tRasc=setTimeout(()=>store.set('ge-rascunho',edit),600)}
+function upItem(i){const it=edit.itens[i];if(!it)return;const k=it.k;
+  for(const g of ['ge12','ge24','ge36']){const p=$('#p-'+g+'-'+k);if(p){const v=pct(it,g);p.textContent=v!=null?pc(v)+' do produto':''}}
+  const b=$('#db-'+k);if(b)b.innerHTML=dentroBadge(it);
+  const fi=$('#fi-'+k);if(fi)fi.innerHTML=fxInfo(it);
+}
+function onField(ev){const t=ev.target;const f=t.dataset&&t.dataset.f;if(!f||!edit)return;
+  const i=t.dataset.i!=null?+t.dataset.i:null;const alvo=i!=null?edit.itens[i]:edit;if(!alvo)return;
+  let val=t.value;if(t.hasAttribute('data-n'))val=parseBR(val);if(f==='visita')val=+val;
+  if(alvo[f]===val)return;alvo[f]=val;
+  if(f==='cat'&&alvo.alvo&&!String(alvo.alvo).startsWith(val+':'))alvo.alvo='';
+  if(f==='loja')$('#w-lojaOutra').classList.toggle('hide',val!=='Outra');
+  if(f==='pesquisador')store.set('ge-pesq',val);
+  if(f==='cidade')store.set('ge-cidade',val);
+  if(i!=null)upItem(i);
+  mudou();
+}
+V.addEventListener('input',onField);
+V.addEventListener('change',ev=>{const t=ev.target;if(t.matches('input[type=file][data-ph]'))return enviarFotos(t);onField(ev)});
+
+V.addEventListener('click',ev=>{
+  if(!edit)return;const t=ev.target.closest('button');if(!t)return;
+  if(t.id==='salvar'||t.id==='salvar2')return salvar();
+  if(t.id==='voltar'){if(dirty){$('#edmsg').innerHTML=`<div class="confirm"><span>Há alterações não salvas.</span><button type="button" class="pri" id="sv-sair">Salvar e sair</button><button type="button" class="ghost" id="desc-sair">Descartar</button></div>`;return}return sair()}
+  if(t.id==='sv-sair')return salvar(true);
+  if(t.id==='desc-sair'){store.del('ge-rascunho');return sair()}
+  if(t.id==='additem'||t.id==='additem2'){edit.itens.push(novoItem());mudou();renderEditor();const last=V.querySelector('.item:last-of-type select');if(last)last.focus();return}
+  if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
+  if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
+  if(t.dataset.ck){const k=t.dataset.ck,v=t.dataset.v;edit.checklist[k]=edit.checklist[k]===v?'':v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(edit.checklist[k]===b.dataset.v)));mudou();return}
+  if(t.dataset.rmph){const [key,j]=t.dataset.rmph.split('|');const alvo=key==='v'?edit:edit.itens[+key];const id=alvo.fotos[+j];alvo.fotos.splice(+j,1);mudou();const box=$('#ph-'+key);if(box)box.outerHTML=fotosHTML(alvo.fotos,key);if(assets&&id)assets.delete(id).catch(()=>{});return}
+  if(t.id==='excluir'){$('#excbox').innerHTML=`<div class="confirm" style="margin-top:12px"><span>Excluir esta visita e todos os produtos dela?</span><button type="button" class="danger" id="exc-sim">Excluir</button><button type="button" class="ghost" id="exc-nao">Cancelar</button></div>`;return}
+  if(t.id==='exc-nao'){$('#excbox').innerHTML='';return}
+  if(t.id==='exc-sim')return excluir();
+});
+
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b||file}catch(e){return file}
+}
+async function enviarFotos(inp){
+  const key=inp.dataset.ph;const alvo=key==='v'?edit:edit.itens[+key];const files=[...inp.files];inp.value='';
+  if(!assets||!alvo||!files.length)return;
+  let n=0;
+  for(const f of files){n++;stat(`Enviando foto ${n} de ${files.length}…`);
+    try{const b=await shrink(f);const r=await assets.upload(b,{type:b.type&&b.type.startsWith('image/')?b.type:'image/jpeg'});alvo.fotos=(alvo.fotos||[]).concat(r.id);mudou();const box=$('#ph-'+key);if(box)box.outerHTML=fotosHTML(alvo.fotos,key)}
+    catch(err){msg(err&&err.code==='unsupported_type'?err.message:err&&err.code==='too_large'?'Foto grande demais.':err&&err.code==='quota_or_state'?'O espaço para fotos acabou. Avise o responsável pela pesquisa.':'Não foi possível enviar a foto. Tente de novo.')}
+  }
+  stat();
+}
+/* grava junto a faixa do padrão (ex.: REF-05) para quem ler o banco direto */
+function limpo(e){const {id,_novo,...r}=e;r.itens=(r.itens||[]).map(it=>{const f=fxDo(it);return {...it,faixa:f?f.id:''}});return JSON.parse(JSON.stringify(r))}
+async function salvar(sairDepois){
+  if(!edit)return;
+  if(!edit.loja){msg('Escolha a loja antes de salvar.');return}
+  if(!edit.data){msg('Informe a data da visita.');return}
+  const btns=[$('#salvar'),$('#salvar2')];btns.forEach(b=>b&&(b.disabled=true));stat('Salvando…');msg('');
+  const agoraISO=new Date().toISOString();
+  const doc=limpo(edit);doc.atualizadoEm=agoraISO;if(!doc.criadoEm)doc.criadoEm=agoraISO;
+  try{await db.collection('visitas').doc(edit.id).set(doc);edit.criadoEm=doc.criadoEm;edit._novo=false;dirty=false;store.del('ge-rascunho');stat('Salvo às '+agora());if(sairDepois)return sair();if(!$('#excluir'))renderEditor()}
+  catch(err){const c=err&&err.code;
+    if(c==='invalid_argument'){somenteLeitura=true;msg('Seu acesso não permite salvar. O rascunho ficou guardado neste aparelho.')}
+    else if(c==='quota_exceeded')msg('O banco da pesquisa está cheio. Avise o responsável.');
+    else msg('Não foi possível salvar agora. O rascunho ficou guardado neste aparelho; tente de novo.');
+    stat('Não salvo');}
+  finally{btns.forEach(b=>b&&(b.disabled=false))}
+}
+async function excluir(){try{await db.collection('visitas').doc(edit.id).delete();store.del('ge-rascunho');sair()}catch(e){msg('Não foi possível excluir agora.')}}
+function sair(){edit=null;dirty=false;renderLista();scrollTo(0,0)}
+
+/* ---------- relatório ---------- */
+function filtrar(){const L=$('#r-loja').value,C=$('#r-cid').value;return visitas.filter(v=>(!L||lojaNome(v)===L)&&(!C||(v.cidade||'')===C))}
+/* f = faixa do padrão, false = preço fora das faixas da categoria, null = sem categoria */
+function cotacoes(vs){const o=[];vs.forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);if(it.preco>0)o.push({v,it,f:fxDo(it)})}));return o}
+const fxTxt=f=>brl(f.de)+' a '+brl(f.ate);
+const catFx=it=>{const c=CAT[it.cat],f=fxDo(it);return `${esc(c?c.cat:'—')}<small class="fx">${f?fxTxt(f):f===false?'<span class="bad">fora do padrão</span>':''}</small>`};
+
+/* ---------- tabela padrão: 119 faixas × +12/+24/+36 ----------
+   valor = média das cotações da loja na faixa; sem cotação e com estimativa ligada:
+   meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação) */
+function tabela(vs,loja,estimar){
+  const cl=cotacoes(vs).filter(c=>lojaNome(c.v)===loja&&c.f);
+  const pAll={},pCat={};
+  for(const [k] of GE)pAll[k]=avg(cl.map(c=>pct(c.it,k)));
+  for(const cod in CAT){const cc=cl.filter(c=>c.f.cod===cod);pCat[cod]={};for(const [k] of GE)pCat[cod][k]=avg(cc.map(c=>pct(c.it,k)))}
+  return FX.map(f=>{
+    const cs=cl.filter(c=>c.f.id===f.id);
+    const r={f,n:cs.length,nl:cs.length?1:0,ult:cs.map(c=>c.v.data).filter(Boolean).sort().pop()||''};
+    for(const [k] of GE){const vals=cs.map(c=>c.it[k]).filter(x=>x>0);
+      if(vals.length)r[k]={v:Math.round(avg(vals)*100)/100,est:''};
+      else if(estimar){const p=pCat[f.cod][k];const q=p!=null?p:pAll[k];if(q!=null)r[k]={v:Math.round((f.de+f.ate)/2*q*100)/100,est:p!=null?'categoria':'loja'}}}
+    return r;
+  });
+}
+/* mercado = média das lojas que cotaram a faixa; sem nenhuma, média das estimativas */
+function mercado(tabs){
+  return FX.map((f,i)=>{const rs=tabs.map(t=>t.rows[i]);const r={f,n:rs.reduce((s,x)=>s+x.n,0),nl:rs.filter(x=>x.n>0).length,ult:rs.map(x=>x.ult).filter(Boolean).sort().pop()||''};
+    for(const [k] of GE){const col=rs.map(x=>x[k]).filter(Boolean);const real=col.filter(x=>!x.est);
+      if(real.length)r[k]={v:Math.round(avg(real.map(x=>x.v))*100)/100,est:''};else if(col.length)r[k]={v:Math.round(avg(col.map(x=>x.v))*100)/100,est:'lojas'}}
+    return r});
+}
+function fonte(r,merc){
+  const xs=GE.map(([k])=>r[k]).filter(Boolean);
+  if(!xs.length)return 'Sem cotação';
+  const real=merc?`Coletado em ${r.nl} loja${r.nl===1?'':'s'}`:`Coletado (${r.n} cotaç${r.n===1?'ão':'ões'})`;
+  if(xs.every(x=>!x.est))return real;
+  if(xs.some(x=>!x.est))return real+' + estimado';
+  return merc?'Estimado (média das lojas)':xs[0].est==='categoria'?'Estimado (% da loja na categoria)':'Estimado (% geral da loja)';
+}
+/* só lojas com pelo menos uma cotação dentro do padrão */
+function tabelas(vs,estimar){const cot=cotacoes(vs).filter(c=>c.f);const tabs=lojasDe(vs).filter(l=>cot.some(c=>lojaNome(c.v)===l)).map(l=>({loja:l,rows:tabela(vs,l,estimar)}));return {tabs,merc:tabs.length>1?mercado(tabs):null}}
+function periodo(ds){ds=ds.filter(Boolean).sort();if(!ds.length)return'';const a=ds[0],b=ds[ds.length-1];const d=s=>+s.slice(8,10),m=s=>+s.slice(5,7)-1,y=s=>s.slice(0,4);
+  if(a===b)return `${d(a)} de ${MESES[m(a)]} de ${y(a)}`;if(a.slice(0,7)===b.slice(0,7))return `${d(a)} a ${d(b)} de ${MESES[m(a)]} de ${y(a)}`;return `${dBR(a)} a ${dBR(b)}`}
+function lojasDe(vs){const s=[...new Set(vs.map(lojaNome))];return s.sort((a,b)=>(LOJAS.indexOf(a)+1||99)-(LOJAS.indexOf(b)+1||99)||a.localeCompare(b))}
+const dist=(s,n)=>{const t=s+n;return t?`<div class="dist"><i class="s" style="width:${s/t*100}%"></i><i class="n" style="width:${n/t*100}%"></i></div>`:'<div class="dist"></div>'};
+function contaCk(vs,k){let s=0,n=0,na=0;vs.forEach(v=>{const r=(v.checklist||{})[k];if(r==='Sim')s++;else if(r==='Não')n++;else if(r==='N/A')na++});return{s,n,na}}
+
+function relatorio(vs,estimar=true){
+  const emp=cfg.empresa||'Marketing Ops';
+  const cids=[...new Set(vs.map(v=>v.cidade).filter(Boolean))];
+  const reg=cfg.regiao||cids.join(', ')||'Região';
+  const datas=vs.map(v=>v.data);const per=periodo(datas);
+  const ult=datas.filter(Boolean).sort().pop()||hoje();
+  const mesAno=MESES[+ult.slice(5,7)-1]+' de '+ult.slice(0,4);
+  const rod=`${emp} | Pesquisa de garantia estendida | Uso interno | ${mesAno.charAt(0).toUpperCase()+mesAno.slice(1)}`;
+  let pg=0;
+  const sh=(body,tit,sub,cls='')=>{pg++;return `<section class="sheet ${cls}"><header class="sh"><b>Pesquisa de cliente oculto</b><span>${esc(emp)} / ${esc(reg)}</span></header>${tit?`<h2 class="st">${tit}</h2><p class="ss">${sub||''}</p>`:''}<div class="body">${body}</div><footer class="sf"><span>${esc(rod)}</span><b>${pad(pg)}</b></footer></section>`};
+  const cot=cotacoes(vs);const lojas=lojasDe(vs);
+  const dias=new Set(vs.map(v=>v.data).filter(Boolean)).size;
+  const filiais=[...new Set(vs.map(v=>lojaNome(v)+(v.filial?' – '+v.filial:'')))];
+  const out=[];
+
+  /* 1 capa */
+  pg++;out.push(`<section class="sheet cover"><div class="org"><b>${esc(emp)}</b><small>${esc(reg)}</small></div><div class="mid"><small>Pesquisa de preço</small><h1>Garantia estendida<br>com cliente oculto</h1><div class="per">${esc(per||'Período a definir')}</div><hr><small>Lojas pesquisadas</small><div class="per">${lojas.map(esc).join('  ·  ')||'—'}</div></div><footer class="sf"><span>${esc(rod)}</span><b>${pad(pg)}</b></footer></section>`);
+
+  /* 2 escopo */
+  const obj=cfg.objetivo||'Levantar quanto cada loja cobra de garantia estendida (+12, +24 e +36 meses) conforme o preço do produto, em visitas presenciais de cliente oculto, e comparar as redes por categoria e faixa de preço.';
+  out.push(sh(`<div class="cols"><div>
+    <p><b>Objetivo:</b> ${esc(obj)}</p>
+    <p><b>Método:</b> cada visita é um pedido de orçamento ("estou montando a casa") com até 10 produtos do mesmo nível de preço, um por categoria. O preço da loja física muda, por isso cada valor tem data, filial, origem e foto.</p>
+    <p><b>Padrão de faixas:</b> cada produto cotado é encaixado, pelo preço à vista, numa das ${FX.length} faixas da planilha padrão (${PADRAO.length} categorias). A tabela padrão de cada loja mostra o valor da garantia nessas faixas.</p>
+    <p><b>Base analisada:</b> ${vs.length} visita${vs.length===1?'':'s'} presencia${vs.length===1?'l':'is'} e ${cot.length} produto${cot.length===1?'':'s'} cotado${cot.length===1?'':'s'}, em ${cids.length||0} cidade${cids.length===1?'':'s'} e ${filiais.length} filia${filiais.length===1?'l':'is'}.</p>
+    <p><b>Confidencialidade:</b> os nomes dos pesquisadores não aparecem neste relatório.</p>
+  </div><div><div class="lbl">Itens avaliados</div><ul class="itens">
+    <li><b>Valor da garantia</b>Preço total de +12, +24 e +36 meses e o % sobre o preço do produto.</li>
+    <li><b>Tabela padrão</b>O valor da garantia em cada faixa de preço da planilha padrão, por loja e na média do mercado.</li>
+    <li><b>Origem do preço</b>Etiqueta, vendedor, orçamento ou tela do sistema; e o preço do site no mesmo dia, quando anotado.</li>
+    <li><b>Faixa da loja</b>Até que preço de produto, segundo o vendedor, a garantia custa o mesmo.</li>
+    <li><b>Atendimento</b>Checklist: oferta espontânea, prazos, seguradora, orçamento por escrito, etiqueta, CPF e venda casada.</li>
+    <li><b>Registros fotográficos</b>Etiquetas, orçamentos e folhetos da garantia.</li>
+  </ul></div></div>`,'Escopo e metodologia',esc(per||'')));
+
+  if(!vs.length){out.push(sh('<p>Nenhuma visita lançada para este filtro.</p>','Amostra e resultados',''));return out.join('')}
+
+  /* 3 amostra */
+  const m12=avg(cot.map(c=>pct(c.it,'ge12')));
+  const porLoja=lojas.map(l=>{const vl=vs.filter(v=>lojaNome(v)===l);const cl=cot.filter(c=>lojaNome(c.v)===l);const k=contaCk(vl,'ofereceu');return{l,nv:vl.length,nc:cl.length,p12:avg(cl.map(c=>pct(c.it,'ge12'))),p24:avg(cl.map(c=>pct(c.it,'ge24'))),p36:avg(cl.map(c=>pct(c.it,'ge36'))),fora:cl.filter(c=>!c.f).length,cob:new Set(cl.filter(c=>c.f).map(c=>c.f.id)).size,of:k}});
+  const cats=PADRAO.map(([cod])=>cod).filter(cod=>cot.some(c=>c.it.cat===cod));
+  const cobTot=new Set(cot.filter(c=>c.f).map(c=>c.f.id)).size;
+  out.push(sh(`<div class="tiles"><div class="tile"><small>Visitas realizadas</small><b>${vs.length}</b></div><div class="tile"><small>Produtos cotados</small><b>${cot.length}</b></div><div class="tile"><small>Lojas</small><b>${lojas.length}</b></div><div class="tile"><small>Dias de visita</small><b>${dias}</b></div><div class="tile"><small>Garantia de 12 meses, média</small><b>${pc(m12)}</b></div><div class="tile"><small>Faixas do padrão com cotação</small><b>${cobTot} de ${FX.length}</b></div></div>
+   <p style="margin:0 0 4px"><b>Amostra:</b> ${filiais.map(esc).join(' · ')}.</p>
+   <p style="margin:0 0 10px"><b>Categorias cotadas:</b> ${cats.map(k=>CAT[k].cat).join(', ')||'—'}.</p>
+   <div class="tw"><table><thead><tr><th>Loja</th><th class="c">Visitas</th><th class="c">Produtos</th><th class="c">Faixas do padrão</th><th class="n">% +12</th><th class="n">% +24</th><th class="n">% +36</th><th class="c">Ofereceu sem pedir</th><th class="c">Fora do padrão</th></tr></thead><tbody>
+   ${porLoja.map(r=>`<tr><td><b style="color:${corLoja(r.l)}">${esc(r.l)}</b></td><td class="c">${r.nv}</td><td class="c">${r.nc}</td><td class="c">${r.cob} de ${FX.length}</td><td class="n">${pc(r.p12)}</td><td class="n">${pc(r.p24)}</td><td class="n">${pc(r.p36)}</td><td class="c">${r.of.s} de ${r.of.s+r.of.n}</td><td class="c">${r.fora}</td></tr>`).join('')}
+   <tr><td><b>Total geral</b></td><td class="c"><b>${vs.length}</b></td><td class="c"><b>${cot.length}</b></td><td class="c"><b>${cobTot} de ${FX.length}</b></td><td class="n"><b>${pc(m12)}</b></td><td class="n"><b>${pc(avg(cot.map(c=>pct(c.it,'ge24'))))}</b></td><td class="n"><b>${pc(avg(cot.map(c=>pct(c.it,'ge36'))))}</b></td><td class="c"><b>${porLoja.reduce((s,r)=>s+r.of.s,0)} de ${porLoja.reduce((s,r)=>s+r.of.s+r.of.n,0)}</b></td><td class="c"><b>${porLoja.reduce((s,r)=>s+r.fora,0)}</b></td></tr>
+   </tbody></table></div><p class="ss" style="margin-top:6px">% = valor da garantia ÷ preço do produto à vista na loja física. Fora do padrão = preço fora das faixas da planilha padrão para a categoria.</p>`,'Amostra e resultados',esc(per)));
+
+  /* 4 comparativo de preços */
+  const mx=Math.max(0.0001,...porLoja.flatMap(r=>[r.p12,r.p24,r.p36].filter(x=>x!=null)));
+  const barras=porLoja.map(r=>[['+12',r.p12],['+24',r.p24],['+36',r.p36]].map(([k,v],j)=>`<div class="hb"><span>${j===0?`<b style="color:${corLoja(r.l)}">${esc(r.l)}</b>`:''} ${k}</span><span class="tr"><i style="width:${v==null?0:v/mx*100}%;background:${corLoja(r.l)};opacity:${[1,.75,.5][j]}"></i></span><b>${pc(v)}</b></div>`).join('')).join('<div style="height:6px"></div>');
+  const catRows=cats.map(k=>`<tr><td>${CAT[k].cat}</td>${lojas.map(l=>`<td class="n">${pc(avg(cot.filter(x=>x.it.cat===k&&lojaNome(x.v)===l).map(x=>pct(x.it,'ge12'))))}</td>`).join('')}<td class="n"><b>${pc(avg(cot.filter(x=>x.it.cat===k).map(x=>pct(x.it,'ge12'))))}</b></td></tr>`).join('');
+  const site=lojas.map(l=>{const cl=cot.filter(c=>lojaNome(c.v)===l&&c.it.precoSite>0);return{l,n:cl.length,d:avg(cl.map(c=>c.it.preco/c.it.precoSite-1))}}).filter(r=>r.n);
+  out.push(sh(`<div class="cols"><div><div class="lbl">Garantia em % do preço do produto, média por loja</div>${barras}
+     ${site.length?`<div class="lbl" style="margin-top:16px">Loja física × site (mesmo dia)</div><table><thead><tr><th>Loja</th><th class="c">Produtos</th><th class="n">Loja física vs site</th></tr></thead><tbody>${site.map(r=>`<tr><td>${esc(r.l)}</td><td class="c">${r.n}</td><td class="n ${r.d>0?'bad':'ok'}">${r.d>0?'+':''}${pc(r.d)}</td></tr>`).join('')}</tbody></table>`:''}
+   </div><div><div class="lbl">Garantia de 12 meses por categoria (% do produto)</div><div class="tw"><table><thead><tr><th>Categoria</th>${lojas.map(l=>`<th class="n">${esc(l)}</th>`).join('')}<th class="n">Mercado</th></tr></thead><tbody>${catRows||'<tr><td>—</td></tr>'}</tbody></table></div></div></div>`,'Comparativo de preços','Garantia estendida em % do preço do produto, por loja e categoria'));
+
+  /* 5 tabela padrão: mercado + uma por loja, no layout da planilha padrão */
+  const {tabs,merc}=tabelas(vs,estimar);
+  const temEst=rows=>rows.some(r=>GE.some(([k])=>r[k]&&r[k].est));
+  const padSheet=(nome,rows,isMerc)=>{
+    const cob=rows.filter(r=>r.n>0).length;
+    const body=PADRAO.map(([cod,cat])=>{const rs=rows.filter(r=>r.f.cod===cod);return rs.map((r,j)=>`<tr${j===0?' class="g"':''}>${j===0?`<td class="cat" rowspan="${rs.length}">${cat}</td>`:''}<td class="n">${n2(r.f.de)}</td><td class="n">${n2(r.f.ate)}</td>${GE.map(([k])=>{const x=r[k];return x?`<td class="n">${x.est?`<span class="est">≈ ${n2(x.v)}</span>`:`<b>${n2(x.v)}</b>`}</td>`:'<td class="n vazio">—</td>'}).join('')}<td class="c">${r.n||''}</td></tr>`).join('')}).join('');
+    const leg=isMerc?'Valor = média das lojas que cotaram a faixa.'+(temEst(rows)?' ≈ = nenhuma loja cotou a faixa; média das estimativas das lojas.':''):'Valor = média das cotações da loja física na faixa.'+(temEst(rows)?' ≈ = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).':'');
+    return sh(`<p class="ss" style="margin-top:-8px">${leg} — = sem cotação.</p><div class="tw"><table class="pad"><thead><tr><th rowspan="2">Categoria</th><th colspan="2">Valor de venda do produto (R$)</th><th colspan="3">Valor da garantia estendida (R$)</th><th rowspan="2">Cotações</th></tr><tr><th>De</th><th>Até</th><th>+12 meses</th><th>+24 meses</th><th>+36 meses</th></tr></thead><tbody>${body}</tbody></table></div>`,
+      `Tabela padrão | ${esc(nome)}`,`${cob} de ${FX.length} faixas com cotação na loja física · mesmas faixas da planilha padrão`,'long');
+  };
+  if(merc)out.push(padSheet('Mercado (média das lojas)',merc,true));
+  tabs.forEach(t=>out.push(padSheet(t.loja,t.rows,false)));
+
+  /* 5 indicadores do checklist */
+  const ck=CHECK.map(([k,q,bom])=>({k,q,bom,...contaCk(vs,k)}));
+  const tile=(lab,k,ruim)=>{const c=ck.find(x=>x.k===k);const t=c.s+c.n;const v=t?(ruim==='Não'?c.n:c.s)/t:null;return `<div class="tile"><small>${lab}</small><b class="bad">${pc(v)}</b></div>`};
+  const ckLoja=lojas.map(l=>{const vl=vs.filter(v=>lojaNome(v)===l);return `<tr><td>${esc(l)}</td><td class="c">${vl.length}</td>${CHECK.slice(0,5).map(([k])=>{const c=contaCk(vl,k);return `<td class="c">${c.s} de ${c.s+c.n}</td>`}).join('')}</tr>`}).join('');
+  out.push(sh(`<div class="tiles">${tile('Não ofereceram a garantia sem pedir','ofereceu','Não')}${tile('Sem orçamento por escrito','orcamento','Não')}${tile('Etiqueta diferente do informado','etiqueta','Não')}${tile('Condicionaram desconto à garantia','condicionou','Sim')}</div>
+   <div class="lbl">Consolidado do checklist <span class="key"><span><i style="background:#1e7b4a"></i>Sim</span><span><i style="background:#d9675a"></i>Não</span></span></div>
+   <div class="tw"><table><thead><tr><th>Pergunta</th><th class="c">Sim</th><th class="c">Não</th><th class="c">N/A</th><th>Distribuição</th><th class="n">% Sim</th></tr></thead><tbody>${ck.map(c=>{const t=c.s+c.n;const ps=t?c.s/t:null;const ruim=c.bom==='Sim'?ps!=null&&ps<.5:c.bom==='Não'?ps!=null&&ps>0:false;return `<tr><td>${c.q}</td><td class="c">${c.s}</td><td class="c">${c.n}</td><td class="c">${c.na}</td><td>${dist(c.s,c.n)}</td><td class="n ${ruim?'bad':''}">${pc(ps)}</td></tr>`}).join('')}</tbody></table></div>
+   <div class="lbl">Visitas que cumpriram cada item, por loja</div>
+   <div class="tw"><table><thead><tr><th>Loja</th><th class="c">Visitas</th><th class="c">Ofereceu sem pedir</th><th class="c">Informou prazos</th><th class="c">Informou seguradora</th><th class="c">Orçamento escrito</th><th class="c">Etiqueta igual</th></tr></thead><tbody>${ckLoja}</tbody></table></div>`,'Indicadores do checklist',`${vs.length} visitas | respostas por item avaliado`));
+
+  /* 6 apresentação detalhada */
+  const ordL=l=>LOJAS.indexOf(l)+1||99;
+  const lin=c=>c.f?c.f.lin:999;
+  const det=[...cot].sort((a,b)=>ordL(lojaNome(a.v))-ordL(lojaNome(b.v))||(a.v.data||'').localeCompare(b.v.data||'')||lin(a)-lin(b));
+  out.push(sh(`<div class="tw"><table><thead><tr><th>Loja</th><th>Filial</th><th>Data</th><th>Categoria / faixa do padrão</th><th>Produto</th><th class="n">Preço</th><th>Origem</th><th class="n">+12</th><th class="n">+24</th><th class="n">+36</th><th class="n">% +12</th></tr></thead><tbody>
+   ${det.map(({v,it})=>`<tr><td>${esc(lojaNome(v))}</td><td>${esc(v.filial||v.cidade||'—')}</td><td>${dBR(v.data)}</td><td>${catFx(it)}</td><td>${esc(it.produto||'—')}</td><td class="n">${brl(it.preco)}</td><td>${esc(it.origem||'—')}</td><td class="n">${brl(it.ge12)}</td><td class="n">${brl(it.ge24)}</td><td class="n">${brl(it.ge36)}</td><td class="n">${pc(pct(it,'ge12'))}</td></tr>`).join('')}
+   </tbody></table></div>`,'Apresentação detalhada',`${cot.length} produtos cotados | valores em R$ na loja física`,'long'));
+
+  /* 7+ fichas */
+  const fs=[...vs].sort((a,b)=>ordL(lojaNome(a))-ordL(lojaNome(b))||(a.data||'').localeCompare(b.data||'')||(a.hora||'').localeCompare(b.hora||''));
+  fs.forEach((v,i)=>{
+    const ln=lojaNome(v);
+    const fotos=[...(v.fotos||[]),...(v.itens||[]).flatMap(it=>it.fotos||[])];
+    const its=(v.itens||[]).filter(it=>it.produto||it.preco>0);
+    const chips=CHECK.map(([k,q,bom])=>{const r=(v.checklist||{})[k]||'';const cls=!r||r==='N/A'||!bom?'neu':r===bom?'ok':'bad';return `<div class="${cls}"><span>${q}</span><b>${esc(r?r.toUpperCase():'—')}</b></div>`}).join('');
+    out.push(sh(`<div class="info"><span>Loja: <b>${esc(ln)}</b></span><span>Filial: ${esc(v.filial||'—')}</span><span>Data: ${dBR(v.data)}${v.hora?' '+esc(v.hora):''}</span><span>${esc(VISITA[v.visita]??'')}</span><span>Seguradora: ${esc(v.seguradora||'—')}</span></div>
+     <div class="cols"><div><div class="lbl">Relato do atendimento</div><p class="relato">${esc(v.relato||'Sem relato.')}</p>${v.outrosSeguros?`<p style="margin:0 0 8px"><b>Outros seguros oferecidos:</b> ${esc(v.outrosSeguros)}</p>`:''}<div class="lbl">Checklist do atendimento</div><div class="chips">${chips}</div></div>
+     <div><div class="lbl">Registros fotográficos</div>${fotos.length?`<div class="fotos">${fotos.slice(0,6).map((id,j)=>`<img src="${window.FOTO_URL}${encodeURIComponent(id)}" alt="Registro ${j+1}">`).join('')}</div>${fotos.length>6?`<p class="ss">+ ${fotos.length-6} foto(s) no sistema</p>`:''}`:'<p class="ss">Sem fotos.</p>'}</div></div>
+     <div class="lbl">Produtos cotados</div><div class="tw"><table><thead><tr><th>Categoria / faixa do padrão</th><th>Produto</th><th class="n">Preço</th><th>Origem</th><th class="n">+12</th><th class="n">+24</th><th class="n">+36</th><th class="n">% +12</th><th>Vale de – até</th></tr></thead><tbody>${its.map(it=>{normIt(it);return `<tr><td>${catFx(it)}</td><td>${esc(it.produto||'—')}</td><td class="n">${brl(it.preco)}</td><td>${esc(it.origem||'—')}</td><td class="n">${brl(it.ge12)}</td><td class="n">${brl(it.ge24)}</td><td class="n">${brl(it.ge36)}</td><td class="n">${pc(pct(it,'ge12'))}</td><td>${it.valeDe||it.valeAte?brl(it.valeDe)+' – '+brl(it.valeAte):'—'}</td></tr>`}).join('')||'<tr><td colspan="9">Nenhum produto lançado.</td></tr>'}</tbody></table></div>`,
+     `Visita ${pad(i+1)}  |  ${esc(ln)}${v.filial?' – '+esc(v.filial):''}`,`${esc(v.cidade||'')} | ${dBR(v.data)}`,'long'));
+  });
+  return out.join('');
+}
+
+function opts(sel,vals){const cur=sel.value;sel.innerHTML='<option value="">Todas</option>'+vals.map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('')}
+function renderRelatorio(){
+  opts($('#r-loja'),lojasDe(visitas));
+  opts($('#r-cid'),[...new Set(visitas.map(v=>v.cidade).filter(Boolean))].sort());
+  $('#b-cfg').classList.toggle('hide',!podeEditar);
+  if(!carregou){$('#rep').innerHTML=`<p class="mute">${lento?'Não foi possível buscar os dados ainda.':'Carregando…'}</p>`;return}
+  $('#rep').innerHTML=relatorio(filtrar(),estimar());
+}
+const estimar=()=>$('#r-est').checked;
+$('#r-loja').addEventListener('change',renderRelatorio);
+$('#r-cid').addEventListener('change',renderRelatorio);
+$('#r-est').addEventListener('change',renderRelatorio);
+
+/* ---------- exportar ---------- */
+/* colunas das cotações: [título, tipo] — t texto, r R$, p %, i inteiro, d data */
+const COLS=[['Loja','t'],['Cidade','t'],['Filial','t'],['Data','d'],['Hora','t'],['Visita','t'],['Categoria','t'],['Categoria na planilha padrão','t'],['Faixa do padrão (nº)','i'],['Faixa de (R$)','r'],['Faixa até (R$)','r'],['Nível da visita','t'],['Produto','t'],['Preço do produto (R$)','r'],['Origem do preço','t'],['Preço no site (R$)','r'],['Garantia +12 (R$)','r'],['Garantia +24 (R$)','r'],['Garantia +36 (R$)','r'],['% +12','p'],['% +24','p'],['% +36','p'],['Vale de (R$)','r'],['Vale até (R$)','r'],['Seguradora','t'],['Observação','t'],['Fotos','i']];
+function linhas(vs){
+  const rows=[];
+  vs.forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);if(!it.produto&&!(it.preco>0))return;const c=CAT[it.cat],f=fxDo(it),a=alvoDo(it);
+    rows.push([lojaNome(v),v.cidade,v.filial,v.data,v.hora,VISITA[v.visita]??'',c?c.cat:'',c?c.orig:'',f?f.n:f===false?'Fora do padrão':'',f?f.de:null,f?f.ate:null,a?NIV[a.n]:'',it.produto,it.preco,it.origem,it.precoSite,it.ge12,it.ge24,it.ge36,pct(it,'ge12'),pct(it,'ge24'),pct(it,'ge36'),it.valeDe,it.valeAte,v.seguradora,it.obs,(it.fotos||[]).length])}));
+  const ord=r=>(LOJAS.indexOf(r[0])+1||99);
+  return rows.sort((a,b)=>ord(a)-ord(b)||String(a[3]||'').localeCompare(String(b[3]||'')));
+}
+function csv(){
+  const cell=(x,t)=>{if(x==null||x==='')return'';if(t==='d')return dBR(x);if(typeof x==='number')return String(Math.round(x*10000)/10000).replace('.',',');let s=String(x);if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  return '﻿'+[COLS.map(c=>cell(c[0],'t')),...linhas(filtrar()).map(r=>r.map((x,j)=>cell(x,COLS[j][1])))].map(r=>r.join(';')).join('\r\n');
+}
+
+/* ---------- planilha .xlsx no layout da planilha padrão (sem biblioteca: zip "store" + SpreadsheetML) ---------- */
+const crcT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zip(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){
+    const nm=enc.encode(f.name),d=enc.encode(f.data),crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+d.length;
+  }
+  const cs=cen.reduce((s,a)=>s+a.length,0);
+  const e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  const all=[...parts,...cen,new Uint8Array(e.buffer)];const out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));let p=0;for(const a of all){out.set(a,p);p+=a.length}
+  return out;
+}
+const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+const serial=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-Date.UTC(1899,11,30))/864e5:null;
+/* estilos: 1 cabeçalho, 2 categoria, 3 R$, 4 R$ estimado, 5 texto, 6 texto estimado, 7 título, 8 inteiro, 9 %, 10 cabeçalho escuro, 11 nota, 12 data */
+const XS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const STYLES=XS+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+ +'<numFmts count="3"><numFmt numFmtId="164" formatCode="_-&quot;R$&quot;\\ * #,##0.00_-;\\-&quot;R$&quot;\\ * #,##0.00_-;_-&quot;R$&quot;\\ * &quot;-&quot;??_-;_-@_-"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
+ +'<fonts count="5"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="11"/><color rgb="FF7F7F7F"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>'
+ +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1C2B4A"/><bgColor indexed="64"/></patternFill></fill></fills>'
+ +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>'
+ +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">'
+ +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+ +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'
+ +'<xf numFmtId="164" fontId="2" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'
+ +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+ +'<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>'
+ +'<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ +'<xf numFmtId="1" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
+ +'<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'
+ +'<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+ +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+ +'<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
+ +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+/* textos vão para xl/sharedStrings.xml (texto inline não aparece na pré-visualização do Mac) */
+let SST=null;
+const si=s=>{s=String(s);let i=SST.m.get(s);if(i==null){i=SST.l.length;SST.l.push(s);SST.m.set(s,i)}SST.n++;return i};
+function wsXML(cells,merges,widths,frz){
+  const byR=new Map();
+  for(const [k,x] of cells){const [r,c]=k.split(',').map(Number);if(!byR.has(r))byR.set(r,[]);byR.get(r).push([c,x])}
+  const rows=[...byR.keys()].sort((a,b)=>a-b).map(r=>`<row r="${r}">${byR.get(r).sort((a,b)=>a[0]-b[0]).map(([c,x])=>{const ref=colL(c)+r,s=x.s?` s="${x.s}"`:'';
+    if(x.v==null||x.v==='')return `<c r="${ref}"${s}/>`;
+    if(typeof x.v==='number')return isFinite(x.v)?`<c r="${ref}"${s}><v>${x.v}</v></c>`:`<c r="${ref}"${s}/>`;
+    return `<c r="${ref}"${s} t="s"><v>${si(x.v)}</v></c>`}).join('')}</row>`).join('');
+  const rs=[...byR.keys()],cs=[...cells.keys()].map(k=>+k.split(',')[1]);
+  const dim=rs.length?`${colL(Math.min(...cs))}${Math.min(...rs)}:${colL(Math.max(...cs))}${Math.max(...rs)}`:'A1';
+  return XS+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="${dim}"/>`
+   +`<sheetViews><sheetView workbookViewId="0">${frz?`<pane ySplit="${frz-1}" topLeftCell="A${frz}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews>`
+   +`<sheetFormatPr baseColWidth="8" defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>`
+   +(merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
+   +`<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
+}
+/* mesma posição de células da aba MidiaExpress: categoria em B, De/Até em C/D, +12/+24/+36 em E/F/G, linhas 4 a 122 */
+function padraoXML(titulo,rows,isMerc,per){
+  const cells=new Map(),merges=[];const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
+  set(1,1,'Pesquisa de garantia estendida – cliente oculto'+(per?' – '+per:''),7);
+  set(1,4,titulo,1);set(1,5,'',1);set(1,6,'',1);merges.push('E1:G1');
+  set(2,1,'Categoria',1);set(3,1,'',1);merges.push('B2:B3');
+  set(2,2,'Valor de Venda do Produto',1);set(2,3,'',1);merges.push('C2:D2');
+  set(2,4,'Valor do Seguro GARANTIA ESTENDIDA',1);set(2,5,'',1);set(2,6,'',1);merges.push('E2:G2');
+  ['De','Até','+12 meses','+24 meses','+36 meses'].forEach((t,j)=>set(3,2+j,t,1));
+  set(2,8,'Controle da pesquisa',1);set(2,9,'',1);set(2,10,'',1);merges.push('I2:K2');
+  ['Fonte','Cotações','Última cotação'].forEach((t,j)=>set(3,8+j,t,1));
+  PADRAO.forEach(([cod,,orig])=>{const fs=CAT[cod].fx;const a=fs[0].lin,b=fs[fs.length-1].lin;set(a,1,orig,2);for(let r=a+1;r<=b;r++)set(r,1,'',2);merges.push(`B${a}:B${b}`)});
+  rows.forEach(r=>{const L=r.f.lin;set(L,2,r.f.de,3);set(L,3,r.f.ate,3);
+    GE.forEach(([k],j)=>{const x=r[k];set(L,4+j,x?x.v:null,x&&x.est?4:3)});
+    const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Estimado')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12)});
+  const nota=isMerc?['Valor = média das lojas que cotaram a faixa. Itálico cinza = nenhuma loja cotou a faixa; média das estimativas das lojas.']
+   :['Valor = média das cotações da loja física na faixa (pesquisa de cliente oculto).','Itálico cinza = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).'];
+  nota.concat(['Faixas iguais às da planilha "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress (mesmas células: B4:G122).']).forEach((t,j)=>set(124+j,1,t,11));
+  return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15],4);
+}
+function cotXML(vs){
+  const cells=new Map();const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
+  COLS.forEach(([t],j)=>set(1,j,t,10));
+  linhas(vs).forEach((row,i)=>row.forEach((x,j)=>{const t=COLS[j][1];
+    if(t==='d')set(i+2,j,serial(x),12);
+    else if(t==='r')set(i+2,j,typeof x==='number'?x:null,3);
+    else if(t==='p')set(i+2,j,typeof x==='number'?Math.round(x*10000)/10000:null,9);
+    else if(t==='i')set(i+2,j,x===''?null:x,typeof x==='number'?8:5);
+    else set(i+2,j,x==null?'':String(x),5)}));
+  return wsXML(cells,[],COLS.map(([t,ty])=>ty==='t'?(t==='Produto'||t==='Observação'||t==='Categoria na planilha padrão'?34:16):ty==='d'?12:ty==='p'?9:14),2);
+}
+function planilha(vs,est){
+  const {tabs,merc}=tabelas(vs,est);const per=periodo(vs.map(v=>v.data));
+  SST={l:[],m:new Map(),n:0};
+  const usados=new Set();
+  const nomeAba=s=>{let n=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'Loja';let b=n,i=2;while(usados.has(n.toLowerCase()))n=b.slice(0,28)+' '+(i++);usados.add(n.toLowerCase());return n};
+  const abas=[];
+  if(merc)abas.push({nome:nomeAba('Mercado'),xml:padraoXML('Mercado (média das lojas)',merc,true,per)});
+  tabs.forEach(t=>abas.push({nome:nomeAba(t.loja),xml:padraoXML(t.loja,t.rows,false,per)}));
+  abas.push({nome:nomeAba('Cotações'),xml:cotXML(vs)});
+  const ns='http://schemas.openxmlformats.org/';
+  const sst=XS+`<sst xmlns="${ns}spreadsheetml/2006/main" count="${SST.n}" uniqueCount="${SST.l.length}">${SST.l.map(s=>`<si><t xml:space="preserve">${xe(s)}</t></si>`).join('')}</sst>`;
+  return zip([
+    {name:'[Content_Types].xml',data:XS+`<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>${abas.map((a,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:XS+`<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:XS+`<workbook xmlns="${ns}spreadsheetml/2006/main" xmlns:r="${ns}officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>${abas.map((a,i)=>`<sheet name="${xe(a.nome)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:XS+`<Relationships xmlns="${ns}package/2006/relationships">${abas.map((a,i)=>`<Relationship Id="rId${i+1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${abas.length+1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${abas.length+2}" Type="${ns}officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:STYLES},
+    {name:'xl/sharedStrings.xml',data:sst},
+    ...abas.map((a,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:a.xml}))
+  ]);
+}
+const rmsg=(t,err)=>{$('#r-msg').innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''};
+$('#b-csv').addEventListener('click',async()=>{if(!dl){rmsg('Download indisponível aqui; use Copiar CSV.',true);return}try{await dl.save({filename:'pesquisa-garantia-estendida.csv',data:csv()});rmsg('')}catch(e){if(e&&e.code!=='declined')rmsg('Não foi possível baixar o CSV.',true)}});
+$('#b-xlsx').addEventListener('click',async()=>{
+  if(!dl){rmsg('Download indisponível para o seu acesso.',true);return}
+  const vs=filtrar();if(!vs.length){rmsg('Nenhuma visita lançada para este filtro.',true);return}
+  try{await dl.save({filename:`garantia-estendida-padrao-${hoje()}.xlsx`,data:planilha(vs,estimar())});rmsg('Planilha baixada: uma aba por loja (e Mercado) com as faixas da planilha padrão nas mesmas células, mais a aba Cotações.',false)}
+  catch(e){if(e&&e.code==='declined')rmsg('');else rmsg('Não foi possível baixar a planilha.',true)}
+});
+$('#b-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().slice(1));rmsg('CSV copiado. Cole no Excel ou na planilha.',false)}catch(e){rmsg('Não foi possível copiar.',true)}});
+const toData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
+$('#b-html').addEventListener('click',async()=>{
+  if(!dl){rmsg('Download indisponível para o seu acesso.',true);return}
+  let html=relatorio(filtrar(),estimar());
+  const FU=window.FOTO_URL;const ids=FU?[...new Set([...html.matchAll(new RegExp(FU.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^"\')\\s]+)','g'))].map(m=>m[1]))]:[];
+  let k=0,falhou=0;
+  for(const id of ids){k++;rmsg(`Preparando fotos ${k} de ${ids.length}…`,false);try{const r=await fetch(FU+id);if(!r.ok)throw 0;const du=await toData(await r.blob());html=html.split(FU+id).join(du)}catch(e){falhou++}}
+  const T=s=>'<'+s+'>';
+  const doc='<!DOCTYPE html>'+T('html lang="pt-BR"')+T('he'+'ad')+'<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'+T('title')+'Relatório — garantia estendida'+T('/title')+'<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">'+T('style')+'body{margin:0;background:#e9edf3;padding:24px 0}@media print{body{padding:0;background:#fff}}'+$('#paper').textContent+T('/style')+T('/he'+'ad')+T('bo'+'dy')+html+T('/bo'+'dy')+T('/html');
+  try{await dl.save({filename:'relatorio-garantia-estendida.html',data:doc});rmsg(falhou?`Relatório baixado; ${falhou} foto(s) não puderam ser incluídas. Abra no navegador e use Imprimir → Salvar como PDF (A4 deitado).`:'Relatório baixado. Abra no navegador e use Imprimir → Salvar como PDF (A4 deitado).',false)}
+  catch(e){if(e&&e.code==='declined')rmsg('');else rmsg('Não foi possível baixar o relatório.',true)}
+});
+
+/* ---------- capa ---------- */
+$('#b-cfg').addEventListener('click',()=>{$('#cfgbox').classList.remove('hide');$('#c-empresa').value=cfg.empresa||'Marketing Ops';$('#c-regiao').value=cfg.regiao||'';$('#c-obj').value=cfg.objetivo||''});
+$('#c-close').addEventListener('click',()=>$('#cfgbox').classList.add('hide'));
+$('#c-save').addEventListener('click',async()=>{const d={empresa:$('#c-empresa').value.trim(),regiao:$('#c-regiao').value.trim(),objetivo:$('#c-obj').value.trim()};try{await db.doc('config/main').set(d);$('#cfgbox').classList.add('hide');rmsg('Capa salva.',false)}catch(e){rmsg('Não foi possível salvar a capa.',true)}});
+
+/* ---------- início ---------- */
+const use=n=>window.claude?.use?window.claude.use(n):Promise.resolve(null);
+async function start(){
+  route();
+  try{db=await use('db')}catch(e){db=null}
+  if(!db){carregou=true;render();return}
+  const tm=setTimeout(()=>{lento=true;render()},10000);
+  db.collection('visitas').onSnapshot(s=>{visitas=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(tm);lento=false}carregou=true;render()},e=>{clearTimeout(tm);carregou=true;lento=false;render()});
+  db.doc('config/main').onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};if(view==='relatorio')renderRelatorio()},()=>{});
+  use('assets').then(a=>{assets=a;refreshFotos()}).catch(()=>{});
+  use('downloads').then(d=>{dl=d}).catch(()=>{});
+  use('user').then(async u=>{usr=u;if(!u)return;try{podeEscrever=await u.can('data.write')}catch(e){}try{podeEditar=!!(await u.canEdit())}catch(e){}render()}).catch(()=>{});
+}
+const boot=d=>{if(d&&d.edit){edit=d.edit;dirty=!!d.dirty}start()};
+window.claude?.hot?.snapshot?.(()=>({edit,dirty}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
