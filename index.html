@@ -517,6 +517,7 @@ function renderEditor(){
     ${fld('outrosSeguros','Outros seguros oferecidos',e.outrosSeguros,'placeholder="Ex.: roubo e furto"')}
   </div>${e.plano?'</details>':'<p class="mute" style="font-size:13px;margin:10px 0 0">O nome do pesquisador fica no banco para controle, mas não aparece no relatório.</p>'}</section>
   <section class="card"><h2>${e.plano?'As '+e.itens.length+' faixas desta visita':'Produtos cotados'}</h2>
+    ${e.plano?'<div class="row" style="margin-bottom:10px"><button type="button" id="copiar">Copiar lista para o WhatsApp</button><span id="copmsg" class="mute" role="status"></span></div>':''}
     ${e.plano?'<p class="mute" style="margin-top:0">O site escolheu as faixas com mais chance de existir nesta loja e que ainda faltam.</p>':`<p class="mute" style="margin-top:0">Um bloco por produto. Escolha a categoria e digite o preço: o site encaixa o produto na faixa da planilha padrão e calcula o % da garantia. O preço da loja física muda: diga sempre de onde veio o valor.</p>`}
     ${e.plano?'':'<div class="row" style="margin-bottom:12px"><button type="button" id="prefill">Criar os 10 itens desta visita</button><button type="button" id="additem">+ Produto</button></div>'}
     <div id="itens">${e.itens.map(itemHTML).join('')}</div>
@@ -563,6 +564,9 @@ V.addEventListener('click',ev=>{
   if(t.id==='additem'||t.id==='additem2'){edit.itens.push(novoItem());mudou();renderEditor();const last=V.querySelector('.item:last-of-type select');if(last)last.focus();return}
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
+  if(t.id==='copiar'){const txt=`*${edit.loja} · ${edit.plano.n}ª visita de ${diaTxt(edit.data)}* (${pNome(edit.plano.p)})\nPergunte a garantia de 12, 24 e 36 meses de um produto de cada faixa:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''}: ${brl(f.de)} a ${brl(f.ate)}`}).join('\n')+'\nAnote produto, preço e os 3 valores da garantia. Tire foto da etiqueta.';
+    const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.dataset.res!=null){const [i,r]=t.dataset.res.split('|');const it=edit.itens[+i];if(!it)return;it.res=r||'';if(r){it.preco=null;it.ge12=it.ge24=it.ge36=null}mudou();renderEditor();const el=V.querySelector(`[data-k="${it.k}"]`);if(el)el.scrollIntoView({block:'center'});return}
   if(t.dataset.ck){const k=t.dataset.ck,v=t.dataset.v;edit.checklist[k]=edit.checklist[k]===v?'':v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(edit.checklist[k]===b.dataset.v)));mudou();return}
   if(t.dataset.rmph){const [key,j]=t.dataset.rmph.split('|');const alvo=key==='v'?edit:edit.itens[+key];const id=alvo.fotos[+j];alvo.fotos.splice(+j,1);mudou();const box=$('#ph-'+key);if(box)box.outerHTML=fotosHTML(alvo.fotos,key);if(assets&&id)assets.delete(id).catch(()=>{});return}
