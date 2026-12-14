@@ -385,8 +385,8 @@ const FILPLANO={};
 (()=>{const tot={},dia={},ja={};
   DIAS.forEach((d,di)=>{for(let p=1;p<=NPESQ;p++)PLANO[p][di].forEach((loja,j)=>{const fs=(FILIAIS[cidP(p,di)]||{})[loja];if(!fs||!fs.length)return;
     const k=x=>loja+'|'+x;let best=null,bs=null;
-    fs.forEach(f=>{const sc=[(ja[p+'|'+k(f)]||0),(dia[d+'|'+k(f)]||0),(tot[k(f)]||0),fs.indexOf(f)];const menor=()=>{for(let i=0;i<sc.length;i++)if(sc[i]!==bs[i])return sc[i]<bs[i];return false};if(!bs||menor()){best=f;bs=sc}});
-    FILPLANO[p+'|'+d+'|'+(j+1)]=best;ja[p+'|'+k(best)]=(ja[p+'|'+k(best)]||0)+1;dia[d+'|'+k(best)]=(dia[d+'|'+k(best)]||0)+1;tot[k(best)]=(tot[k(best)]||0)+1})})})();
+    fs.forEach(f=>{const sc=[(ja[p+'|'+d+'|'+k(f)]||0),(ja[p+'|'+k(f)]||0),(dia[d+'|'+k(f)]||0),(tot[k(f)]||0),fs.indexOf(f)];const menor=()=>{for(let i=0;i<sc.length;i++)if(sc[i]!==bs[i])return sc[i]<bs[i];return false};if(!bs||menor()){best=f;bs=sc}});
+    FILPLANO[p+'|'+d+'|'+(j+1)]=best;ja[p+'|'+d+'|'+k(best)]=(ja[p+'|'+d+'|'+k(best)]||0)+1;ja[p+'|'+k(best)]=(ja[p+'|'+k(best)]||0)+1;dia[d+'|'+k(best)]=(dia[d+'|'+k(best)]||0)+1;tot[k(best)]=(tot[k(best)]||0)+1})})})();
 const filPlano=(p,dia,n)=>FILPLANO[p+'|'+dia+'|'+n]||'';
 /* produtos vistos no site de cada loja, por faixa (ordem das 119 faixas); Magalu e Casas Bahia: soma dos dois + 10 pontos */
 const CATAL={Martinello:'1,5,2,4,7,0,0,0,0,4,4,0,2,0,2,0,0,0,0,0,0,0,0,2,3,2,3,0,0,0,0,0,0,0,0,2,3,1,1,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,3,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,4,3,8,8,7,0,0,1,5,2,1,0,0,0,0,0,0,1,1,0,0,2,2,2,4,1,0,0,1,0,0,0,0,1,2,2,1,0,0,0,0,0',Novalar:'0,0,3,6,1,1,0,0,3,1,3,2,4,2,2,3,2,0,0,0,0,0,0,7,8,4,1,0,0,0,0,0,0,0,0,1,1,2,3,4,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,6,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,3,5,7,4,5,2,0,0,1,3,2,0,2,0,1,1,0,1,0,0,0,3,1,2,4,3,1,0,3,0,0,1,0,4,0,2,3,0,0,0,0,0'};
