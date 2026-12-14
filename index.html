@@ -90,11 +90,9 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .kt{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 6px;border-top:1px solid var(--line)}.kt:first-child{border-top:0}
 .kt .ck{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;display:grid;place-items:center}
 .kt .ck i{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-style:normal;font-size:14px;color:#fff;transition:.15s}
-.kt.fazendo .ck i{border-color:#f5b400;background:linear-gradient(90deg,#f5b400 50%,transparent 50%)}
 .kt.feito .ck i{border-color:var(--ok);background:var(--ok)}
 .kt .tx{flex:1;min-width:0;line-height:1.35}.kt .tx small{display:block;color:var(--mute);font-size:13px}
 .kt.feito .tx{color:var(--mute);text-decoration:line-through}
-.kt.fazendo .tx small b{color:light-dark(#9a6a00,#f5b400)}
 .kt .del{flex:none;min-height:36px;padding:2px 10px;border:0;background:none;color:var(--mute);font-size:20px;font-weight:400;opacity:.5}
 .kt .del:hover,.kt .del[data-sure="1"]{opacity:1}.kt .del[data-sure="1"]{color:var(--bad);font-size:14px;font-weight:700}
 .kfeitos{margin-top:18px}.kfeitos summary{cursor:pointer;color:var(--mute);padding:6px 0}
@@ -527,22 +525,20 @@ async function excluir(){try{await db.collection('visitas').doc(edit.id).delete(
 function sair(){edit=null;dirty=false;renderLista();scrollTo(0,0)}
 
 
-/* ---------- organizador: lista por dia (○ a fazer → ◐ fazendo → ✓ feito) e faixas que faltam ---------- */
+/* ---------- organizador: lista por dia, toque no círculo = feita; e faixas que faltam ---------- */
 let tarefas=[],carregouT=false,erroT=false;
 const SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const diaTxt=d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d)?SEM[new Date(d+'T12:00').getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7):'Sem data';
 const maisDias=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const O=$('#v-organizador');
 const n0=v=>Math.floor(v).toLocaleString('pt-BR');
-const PROX={afazer:'fazendo',fazendo:'feito',feito:'afazer'};
 function renderOrganizador(){
   if(!db&&carregou){O.innerHTML=`<div class="msg">Entre com seu e-mail (acima) para ver o organizador.</div>`;return}
   const hj=hoje();
   if(!$('#k-shell')){O.innerHTML=`<div id="k-shell" style="max-width:760px;margin:0 auto">
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Organizador</h2><span id="k-res" class="mute"></span></div>
     <div class="prog" style="height:8px;margin-bottom:16px"><i id="k-bar" style="width:0"></i></div>
-    <form id="k-form" class="kadd"><input id="k-tit" aria-label="Nova tarefa" placeholder="+ Nova tarefa (escreva e aperte Enter)" autocomplete="off"><select id="k-dia" aria-label="Dia"></select></form>
-    <p class="mute" style="margin:0 0 4px;font-size:13px">Toque no círculo: ○ a fazer → ◐ fazendo → ✓ feito</p>
+    <form id="k-form" class="kadd"><input id="k-tit" aria-label="Nova tarefa" placeholder="+ Nova tarefa" autocomplete="off"><select id="k-dia" aria-label="Dia"></select></form>
     <div id="k-msg"></div><div id="k-tarefas"></div>
     <details class="card" style="margin-top:28px"><summary><b>Faixas que faltam por loja</b> <span class="mute">· use nas visitas extras</span></summary>
     <p class="mute">Verde = já tem cotação. Cinza = falta cotar. Escolha produtos com preço nas faixas cinza.</p><div id="k-faltam"></div></details></div>`;
@@ -553,23 +549,20 @@ function renderOrganizador(){
   else if(erroT&&!tarefas.length){L.innerHTML='<div class="msg err">Não foi possível ler as tarefas. Confira se o arquivo supabase/02_organizador.sql foi rodado no Supabase.</div>'}
   else{
     const ts=[...tarefas].sort((a,b)=>(a.ordem||999)-(b.ordem||999)||String(a.criadoEm||'').localeCompare(String(b.criadoEm||''))||String(a.titulo).localeCompare(String(b.titulo)));
-    const st=t=>PROX[t.status]?t.status:'afazer';
-    const feitas=ts.filter(t=>st(t)==='feito').length;
-    const atr=ts.filter(t=>st(t)!=='feito'&&t.quando&&t.quando<hj);
-    $('#k-res').textContent=`${feitas} de ${ts.length} feitas`;
-    $('#k-bar').style.width=(ts.length?feitas/ts.length*100:0)+'%';
-    const li=(t,dia=false)=>{const s=st(t);const sub=[s==='fazendo'?'<b>fazendo agora</b>':'',dia?diaTxt(t.quando):'',t.resp?esc(t.resp):''].filter(Boolean).join(' · ');
-      return `<li class="kt ${s}"><button type="button" class="ck" data-tk="${esc(t.id)}" aria-label="${s==='afazer'?'Marcar como fazendo':s==='fazendo'?'Marcar como feito':'Desmarcar'}: ${esc(t.titulo)}"><i>${s==='feito'?'✓':''}</i></button>
-      <span class="tx">${esc(t.titulo)}${sub?`<small>${sub}</small>`:''}</span><button type="button" class="del" data-tdel="${esc(t.id)}" aria-label="Excluir ${esc(t.titulo)}" title="Excluir">×</button></li>`};
-    const ordem=l=>[...l.filter(t=>st(t)==='fazendo'),...l.filter(t=>st(t)==='afazer'),...l.filter(t=>st(t)==='feito')];
+    const feito=t=>t.status==='feito';
+    const feitas=ts.filter(feito);
+    $('#k-res').textContent=`${feitas.length} de ${ts.length} feitas`;
+    $('#k-bar').style.width=(ts.length?feitas.length/ts.length*100:0)+'%';
+    const li=t=>`<li class="kt${feito(t)?' feito':''}"><button type="button" class="ck" data-tk="${esc(t.id)}" aria-label="${feito(t)?'Desmarcar':'Marcar como feita'}: ${esc(t.titulo)}"><i>${feito(t)?'✓':''}</i></button>
+      <span class="tx">${esc(t.titulo)}</span><button type="button" class="del" data-tdel="${esc(t.id)}" aria-label="Excluir ${esc(t.titulo)}" title="Excluir">×</button></li>`;
+    const pend=ts.filter(t=>!feito(t));
+    const dias=[...new Set(pend.map(t=>t.quando||''))].sort((a,b)=>(a||'9').localeCompare(b||'9'));
     let h='';
-    if(atr.length)h+=`<h3 class="kdia atr">Atrasadas <span class="mute">${atr.length}</span></h3><ul class="kl">${ordem(atr).map(t=>li(t,true)).join('')}</ul>`;
-    const dias=[...new Set(ts.filter(t=>!t.quando||t.quando>=hj).map(t=>t.quando||''))].sort((a,b)=>(a||'9').localeCompare(b||'9'));
-    const passadas=ts.filter(t=>t.quando&&t.quando<hj&&st(t)==='feito');
-    dias.forEach(d=>{const l=ts.filter(t=>(t.quando||'')===d);const f=l.filter(t=>st(t)==='feito').length;
-      const nome=d===hj?'Hoje':d===maisDias(hj,1)?'Amanhã':d?diaTxt(d).split(' ')[0]:'Sem data';
-      h+=`<h3 class="kdia">${nome} <span class="mute">${d?diaTxt(d).split(' ')[1]+' · ':''}${f} de ${l.length}</span></h3><ul class="kl">${ordem(l).map(t=>li(t)).join('')}</ul>`});
-    if(passadas.length)h+=`<details class="kfeitos"><summary>✓ ${passadas.length} feita${passadas.length===1?'':'s'} em dias anteriores</summary><ul class="kl">${passadas.map(t=>li(t,true)).join('')}</ul></details>`;
+    dias.forEach(d=>{const l=pend.filter(t=>(t.quando||'')===d);const atr=d&&d<hj;
+      const nome=d===hj?'Hoje':d===maisDias(hj,1)?'Amanhã':d?diaTxt(d):'Sem data';
+      h+=`<h3 class="kdia${atr?' atr':''}">${nome}${atr?' <span class="mute">atrasada'+(l.length>1?'s':'')+'</span>':''}</h3><ul class="kl">${l.map(li).join('')}</ul>`});
+    if(!pend.length&&ts.length)h+='<p class="mute" style="margin-top:18px">Tudo feito! 🎉</p>';
+    if(feitas.length)h+=`<details class="kfeitos"><summary>✓ Feitas (${feitas.length})</summary><ul class="kl">${feitas.map(li).join('')}</ul></details>`;
     L.innerHTML=h||'<p class="mute">Nenhuma tarefa ainda. Escreva a primeira acima.</p>';
   }
   /* faixas que faltam */
@@ -584,7 +577,7 @@ const semId=({id,...r})=>r;
 let kSure=null;
 O.addEventListener('click',async ev=>{
   const b=ev.target.closest('button');if(!b||!db)return;
-  if(b.dataset.tk){const t=tarefas.find(x=>x.id===b.dataset.tk);if(!t)return;const to=PROX[t.status]||'fazendo';
+  if(b.dataset.tk){const t=tarefas.find(x=>x.id===b.dataset.tk);if(!t)return;const to=t.status==='feito'?'afazer':'feito';
     const novo={...semId(t),status:to,feitoEm:to==='feito'?new Date().toISOString():null};
     Object.assign(t,novo);renderOrganizador();
     try{await db.collection('tarefas').doc(t.id).set(novo);kmsg('')}catch(e){kmsg(e&&e.code==='invalid_argument'?'Seu acesso não permite alterar tarefas.':'Não foi possível salvar agora. Tente de novo.')}
