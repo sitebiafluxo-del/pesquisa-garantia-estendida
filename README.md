@@ -39,6 +39,6 @@ O site é estático (GitHub Pages). Os dados ficam no **Supabase**: banco, fotos
 3. Repositório privado só publica Pages nos planos pagos do GitHub (Pro, Team ou Enterprise).
 
 ## Uso
-- O pesquisador abre o site, digita o e-mail e entra pelo link que recebe.
+- O pesquisador abre o site, digita o e-mail e entra pelo link que recebe. É uma vez só por aparelho: o acesso fica salvo no navegador e se renova sozinho (só pede link de novo se a pessoa clicar em Sair, limpar os dados do navegador ou trocar de aparelho).
 - A anon key no `config.js` é pública por natureza: quem protege os dados são as regras do `schema.sql` (só e-mails cadastrados em `membros` leem ou gravam).
 - As fotos ficam num bucket público com nomes aleatórios: quem não tem o link não as encontra, mas quem tiver o link de uma foto consegue abri-la.

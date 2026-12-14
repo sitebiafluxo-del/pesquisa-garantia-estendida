@@ -24,14 +24,17 @@
     return;
   }
 
-  const sb = window.supabase.createClient(url, cfg.SUPABASE_ANON_KEY);
+  /* a sessão fica salva no aparelho e se renova sozinha: o link de acesso é pedido uma vez só */
+  const sb = window.supabase.createClient(url, cfg.SUPABASE_ANON_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'pesquisa-ge-sessao' },
+  });
   let email = null, papel = null;
 
   function mostrarLogin() {
     const b = caixa();
     b.innerHTML = `<form class="card" id="f-login" style="max-width:520px">
       <h2>Entrar</h2>
-      <p class="mute" style="margin-top:0">Digite o seu e-mail. Você recebe um link de acesso; abra o link neste mesmo aparelho.</p>
+      <p class="mute" style="margin-top:0">Digite o seu e-mail e abra o link que chegar <b>neste mesmo aparelho e navegador</b>. É só uma vez: depois o acesso fica salvo aqui.</p>
       <label for="l-email">E-mail<input id="l-email" type="email" autocomplete="email" required></label>
       <div class="row" style="margin-top:12px"><button class="pri" type="submit">Receber link de acesso</button></div>
       <p id="l-msg" role="status" style="margin:12px 0 0"></p></form>`;
@@ -42,7 +45,7 @@
       const bt = b.querySelector('button'); bt.disabled = true;
       const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
       bt.disabled = false;
-      m.textContent = error ? 'Não foi possível enviar o link: ' + error.message : `Enviamos um link para ${em}. Abra o e-mail e toque no link.`;
+      m.textContent = error ? (/rate|seconds|limit/i.test(error.message) ? 'Muitos pedidos de link em pouco tempo. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar o link: ' + error.message) : `Enviamos um link para ${em}. Abra o e-mail neste aparelho e toque no link. Só é preciso fazer isso uma vez.`;
     });
   }
 
@@ -53,7 +56,10 @@
     const sair = document.createElement('button');
     sair.type = 'button'; sair.textContent = 'Sair';
     sair.style.cssText = 'min-height:0;padding:2px 10px;font-size:13px;background:transparent;color:#fff;border-color:rgba(255,255,255,.6)';
-    sair.addEventListener('click', async () => { await sb.auth.signOut(); location.reload(); });
+    sair.addEventListener('click', async () => {
+      if (sair.dataset.ok !== '1') { sair.dataset.ok = '1'; sair.textContent = 'Confirmar saída (vai pedir novo link)'; setTimeout(() => { sair.dataset.ok = ''; sair.textContent = 'Sair'; }, 5000); return; }
+      await sb.auth.signOut(); location.reload();
+    });
     p.append(s, sair);
     if (!papel) aviso('O seu e-mail ainda não foi liberado para esta pesquisa. Peça ao responsável para incluí-lo.', true);
   }
