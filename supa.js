@@ -34,15 +34,25 @@
     const b = caixa();
     b.innerHTML = `<form class="card" id="f-login" style="max-width:520px">
       <h2>Entrar</h2>
-      <p class="mute" style="margin-top:0">Digite o seu e-mail e abra o link que chegar <b>neste mesmo aparelho e navegador</b>. É só uma vez: depois o acesso fica salvo aqui.</p>
-      <label for="l-email">E-mail<input id="l-email" type="email" autocomplete="email" required></label>
-      <div class="row" style="margin-top:12px"><button class="pri" type="submit">Receber link de acesso</button></div>
+      <p class="mute" style="margin-top:0">Com senha você entra na hora. Sem senha, você recebe um link por e-mail: abra o link <b>neste mesmo aparelho e navegador</b>. É só uma vez: depois o acesso fica salvo aqui.</p>
+      <label for="l-email">E-mail<input id="l-email" type="email" autocomplete="username" required></label>
+      <label for="l-senha" style="margin-top:12px">Senha <small>(deixe em branco para receber o link)</small><input id="l-senha" type="password" autocomplete="current-password"></label>
+      <div class="row" style="margin-top:12px"><button class="pri" type="submit" id="l-bt">Receber link de acesso</button></div>
       <p id="l-msg" role="status" style="margin:12px 0 0"></p></form>`;
+    const senha = b.querySelector('#l-senha'), bt = b.querySelector('#l-bt');
+    senha.addEventListener('input', () => { bt.textContent = senha.value ? 'Entrar' : 'Receber link de acesso'; });
     b.querySelector('form').addEventListener('submit', async ev => {
       ev.preventDefault();
       const em = b.querySelector('#l-email').value.trim().toLowerCase();
       const m = b.querySelector('#l-msg');
-      const bt = b.querySelector('button'); bt.disabled = true;
+      bt.disabled = true;
+      if (senha.value) {
+        const { error } = await sb.auth.signInWithPassword({ email: em, password: senha.value });
+        bt.disabled = false;
+        if (!error) { location.reload(); return; }
+        m.textContent = /invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : 'Não foi possível entrar: ' + error.message;
+        return;
+      }
       const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } });
       bt.disabled = false;
       m.textContent = error ? (/rate|seconds|limit/i.test(error.message) ? 'Muitos pedidos de link em pouco tempo. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar o link: ' + error.message) : `Enviamos um link para ${em}. Abra o e-mail neste aparelho e toque no link. Só é preciso fazer isso uma vez.`;
