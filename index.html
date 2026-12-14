@@ -511,7 +511,7 @@ function lerLinha(l){
 }
 function preencherResposta(txt){
   let n=0;const fora=[];
-  txt.split(/\r?\n/).forEach(l=>{const mv=l.match(/^\W*vendedor(?:a)?\s*[:\-–]\s*(.+)$/i);if(mv){edit.vendedor=mv[1].trim();return}const r=lerLinha(l);if(!r)return;const it=edit.itens[r.n-1];if(!it){fora.push(r.n);return}
+  txt.split(/\r?\n/).forEach(l=>{const mv=l.match(/^\W*vendedor(?:a)?\s*[:\-–]\s*(.+)$/i);if(mv){edit.vendedor=mv[1].replace(/[*_]/g,'').trim();return}const r=lerLinha(l);if(!r)return;const it=edit.itens[r.n-1];if(!it){fora.push(r.n);return}
     if(r.produto)it.produto=r.produto;
     if(r.res){it.res=r.res;it.preco=null;it.ge12=it.ge24=it.ge36=null}
     else{it.res='';if(r.preco!=null)it.preco=r.preco;for(const k of ['ge12','ge24','ge36'])if(r[k]!=null)it[k]=r[k]}
