@@ -85,6 +85,7 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 @media(prefers-reduced-motion:no-preference){button,nav a{transition:background .15s}}
 [data-pdia][aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .mais{margin-top:12px}.mais summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}.mais .grid{margin-top:8px}
+.cola{background:var(--tile);border-radius:12px;padding:12px;margin-bottom:14px}.cola textarea{min-height:96px}
 .como ol{margin:0 0 8px;padding-left:22px;line-height:1.6}
 .kadd{display:flex;gap:8px;margin-bottom:6px}.kadd input{flex:1}.kadd select{width:auto;flex:none}
 .kdia{margin:18px 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline}.kdia .mute{font-weight:400;font-size:14px}
@@ -471,6 +472,33 @@ function fxInfo(it){
 }
 function dentroBadge(it){const f=fxDo(it);return f==null?'':f?`<span class="badge ok">Faixa ${f.n} do padrão</span>`:'<span class="badge bad">Fora do padrão</span>'}
 const RES={naotem:'Não tem na loja',naoinf:'Vendedor não informou'};
+/* lê a resposta do WhatsApp: "1. Produto – R$ 1.499 – 12m R$ 149 / 24m R$ 239 / 36m R$ 299", "2. Celular – não tem", "3. Fogão X – não informou" */
+const NUM='(\\d{1,3}(?:\\.\\d{3})+(?:,\\d{1,2})?|\\d+(?:,\\d{1,2})?)';
+function lerLinha(l){
+  const m=l.match(/^\s*\*?(\d{1,2})\s*[.)\-–:]?\s*(.*)$/);if(!m)return null;
+  const n=+m[1];let t=m[2].replace(/\*/g,'').trim();const r={n};
+  if(/n[aã]o\s+tem|n[aã]o\s+(ach|encontr|vi\b)|sem\s+produto/i.test(t))r.res='naotem';
+  else if(/n[aã]o\s+(informou|disse|passou|soube|falou|quis)/i.test(t))r.res='naoinf';
+  for(const k of ['12','24','36']){const g=t.match(new RegExp('(?:^|[^\\d])'+k+'\\s*(?:m|meses|mes)\\b\\.?\\s*[:=]?\\s*(?:R\\$\\s*)?'+NUM,'i'));if(g){r['ge'+k]=parseBR(g[1]);t=t.replace(g[0],' ')}}
+  const seg=t.split(/\s+[–—-]\s+|\s*\|\s*/).map(x=>x.trim()).filter(Boolean);
+  let pr=t.match(new RegExp('R\\$\\s*'+NUM,'i'));
+  if(!pr){const sg=seg.slice(1).find(x=>new RegExp('^'+NUM+'$').test(x));if(sg)pr=[sg,sg]}
+  if(!pr&&seg[0]){const z=seg[0].match(new RegExp('\\s'+NUM+'$'));if(z&&parseBR(z[1])>=50){pr=z;seg[0]=seg[0].slice(0,z.index)}}
+  if(pr)r.preco=parseBR(pr[1]);
+  if(!r.ge12&&!r.ge24&&!r.ge36){const last=seg[seg.length-1]||'';const vs=last.split('/').map(x=>x.replace(/R\$|\s/g,''));if(seg.length>2&&vs.length===3&&vs.every(x=>new RegExp('^'+NUM+'$').test(x))){[r.ge12,r.ge24,r.ge36]=vs.map(parseBR)}}
+  const prod=(seg[0]||'').replace(new RegExp('R\\$\\s*'+NUM,'i'),'').replace(/n[aã]o\s+(tem|informou|disse).*$/i,'').trim();
+  if(prod&&!/^\d/.test(prod))r.produto=prod;
+  return r;
+}
+function preencherResposta(txt){
+  let n=0;const fora=[];
+  txt.split(/\r?\n/).forEach(l=>{const r=lerLinha(l);if(!r)return;const it=edit.itens[r.n-1];if(!it){fora.push(r.n);return}
+    if(r.produto)it.produto=r.produto;
+    if(r.res){it.res=r.res;it.preco=null;it.ge12=it.ge24=it.ge36=null}
+    else{it.res='';if(r.preco!=null)it.preco=r.preco;for(const k of ['ge12','ge24','ge36'])if(r[k]!=null)it[k]=r[k]}
+    n++});
+  return {n,fora};
+}
 function alvoHead(it,i){const f=fxPorId(it.fxAlvo);const c=CAT[it.cat];
   return `<header style="align-items:flex-start"><div><b style="font-size:17px">${i+1}. ${esc(c?c.cat:'')}</b><br><span>Procure um produto de <b>${f?brl(f.de):''} a ${f?brl(f.ate):''}</b></span></div></header>
   ${it.res?`<p class="msg" style="margin:10px 0 0">${RES[it.res]} <button type="button" class="ghost" data-res="${i}|">Desfazer</button></p>`:`<div class="row" style="margin:10px 0 4px;gap:8px">${Object.entries(RES).map(([k,t])=>`<button type="button" class="ghost" data-res="${i}|${k}">${t}</button>`).join('')}</div>`}
@@ -516,7 +544,9 @@ function renderEditor(){
     ${fld('outrosSeguros','Outros seguros oferecidos',e.outrosSeguros,'placeholder="Ex.: roubo e furto"')}
   </div>${e.plano?'</details>':'<p class="mute" style="font-size:13px;margin:10px 0 0">O nome do pesquisador fica no banco para controle, mas não aparece no relatório.</p>'}</section>
   <section class="card"><h2>${e.plano?'As '+e.itens.length+' faixas desta visita':'Produtos cotados'}</h2>
-    ${e.plano?'<div class="row" style="margin-bottom:10px"><button type="button" id="copiar">Copiar lista para o WhatsApp</button><span id="copmsg" class="mute" role="status"></span></div>':''}
+    ${e.plano?`<div class="row" style="margin-bottom:10px"><button type="button" id="copiar">Copiar lista para o WhatsApp</button><span id="copmsg" class="mute" role="status"></span></div>
+    <div class="cola"><label for="f-cola">Colar a resposta do pesquisador<textarea id="f-cola" rows="4" placeholder="1. Bicicleta Caloi aro 29 – R$ 1.499 – 12m R$ 149 / 24m R$ 239 / 36m R$ 299&#10;2. Celular – não tem&#10;3. Fogão Atlas – não informou"></textarea></label>
+    <div class="row" style="margin-top:8px"><button type="button" class="pri" id="preencher">Preencher automático</button><span id="colmsg" class="mute" role="status"></span></div></div>`:''}
     ${e.plano?'<p class="mute" style="margin-top:0">O site escolheu as faixas com mais chance de existir nesta loja e que ainda faltam.</p>':`<p class="mute" style="margin-top:0">Um bloco por produto. Escolha a categoria e digite o preço: o site encaixa o produto na faixa da planilha padrão e calcula o % da garantia. O preço da loja física muda: diga sempre de onde veio o valor.</p>`}
     ${e.plano?'':'<div class="row" style="margin-bottom:12px"><button type="button" id="prefill">Criar os 10 itens desta visita</button><button type="button" id="additem">+ Produto</button></div>'}
     <div id="itens">${e.itens.map(itemHTML).join('')}</div>
@@ -564,9 +594,13 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – visita ${edit.plano.n}* (${pNome(edit.plano.p)})\nPergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nMande: produto, preço e garantia. Foto da etiqueta.';
+    const txt=`*${edit.loja} – visita ${edit.plano.n}* (${pNome(edit.plano.p)})\nPergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nResponda assim, uma linha por número:\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
+  if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
+    const r=preencherResposta(txt);mudou();renderEditor();
+    const m=$('#colmsg');if(m)m.textContent=r.n?`Preenchidas ${r.n} faixa${r.n===1?'':'s'}. Confira os valores e toque em Salvar.`+(r.fora.length?` Linha sem faixa: ${r.fora.join(', ')}.`:''):'Não reconheci as linhas. Cada linha deve começar com o número da faixa (1., 2., …).';
+    return}
   if(t.dataset.res!=null){const [i,r]=t.dataset.res.split('|');const it=edit.itens[+i];if(!it)return;it.res=r||'';if(r){it.preco=null;it.ge12=it.ge24=it.ge36=null}mudou();renderEditor();const el=V.querySelector(`[data-k="${it.k}"]`);if(el)el.scrollIntoView({block:'center'});return}
   if(t.dataset.ck){const k=t.dataset.ck,v=t.dataset.v;edit.checklist[k]=edit.checklist[k]===v?'':v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(edit.checklist[k]===b.dataset.v)));mudou();return}
   if(t.dataset.rmph){const [key,j]=t.dataset.rmph.split('|');const alvo=key==='v'?edit:edit.itens[+key];const id=alvo.fotos[+j];alvo.fotos.splice(+j,1);mudou();const box=$('#ph-'+key);if(box)box.outerHTML=fotosHTML(alvo.fotos,key);if(assets&&id)assets.delete(id).catch(()=>{});return}
