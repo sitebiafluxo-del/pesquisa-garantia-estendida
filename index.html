@@ -87,6 +87,7 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .mais{margin-top:12px}.mais summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}.mais .grid{margin-top:8px}
 .cola{background:var(--tile);border-radius:12px;padding:12px;margin-bottom:14px}.cola textarea{min-height:96px}
 .como ol{margin:0 0 8px;padding-left:22px;line-height:1.6}
+.kcamp{display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:14px;font-size:14px}
 .kadd{display:flex;gap:8px;margin-bottom:6px}.kadd input{flex:1}.kadd select{width:auto;flex:none}
 .kdia{margin:18px 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline}.kdia .mute{font-weight:400;font-size:14px}
 .kdia.atr{color:var(--bad)}
@@ -656,7 +657,8 @@ function renderOrganizador(){
   const hj=hoje();
   if(!$('#k-shell')){O.innerHTML=`<div id="k-shell" style="max-width:760px;margin:0 auto">
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Organizador</h2><span id="k-res" class="mute"></span></div>
-    <div class="prog" style="height:8px;margin-bottom:16px"><i id="k-bar" style="width:0"></i></div>
+    <div class="prog" style="height:8px;margin-bottom:10px"><i id="k-bar" style="width:0"></i></div>
+    <div id="k-camp" class="kcamp"></div>
     <form id="k-form" class="kadd"><input id="k-tit" aria-label="Nova tarefa" placeholder="+ Nova tarefa" autocomplete="off"><select id="k-dia" aria-label="Dia"></select></form>
     <div id="k-msg"></div><div id="k-tarefas"></div>
     <details class="card" style="margin-top:28px"><summary><b>Faixas que faltam por loja</b> <span class="mute">· use nas visitas extras</span></summary>
@@ -668,6 +670,12 @@ function renderOrganizador(){
   else if(erroT&&!tarefas.length){L.innerHTML='<div class="msg err">Não foi possível ler as tarefas. Confira se o arquivo supabase/02_organizador.sql foi rodado no Supabase.</div>'}
   else{
     const ts=[...tarefas].sort((a,b)=>(a.ordem||999)-(b.ordem||999)||String(a.criadoEm||'').localeCompare(String(b.criadoEm||''))||String(a.titulo).localeCompare(String(b.titulo)));
+    /* números do campo, calculados das visitas da lista do dia */
+    const pv=visitas.filter(v=>v.plano);let cot=0,ninf=0,ntem=0;const fx=new Set();
+    pv.forEach(v=>(v.itens||[]).forEach(it=>{if(!it.fxAlvo)return;if(it.res==='naotem')ntem++;else if(it.res==='naoinf')ninf++;else if(it.preco>0){cot++;const f=fxDo(it);if(f)fx.add(lojaNome(v)+'|'+f.id)}}));
+    const prontas=d=>pv.filter(v=>(!d||v.plano.dia===d)&&feitaPlano(v)).length;
+    const pcv=cot+ninf?Math.round(cot/(cot+ninf)*100):null;
+    $('#k-camp').innerHTML=`<span><b>${prontas()}</b> de 45 visitas prontas</span><span><b>${fx.size}</b> faixas cotadas <span class="mute">(meta ~236)</span></span><span>Vendedor informou: <b>${pcv==null?'—':pcv+'%'}</b> <span class="mute">(ajustar se abaixo de 60%)</span></span>`;
     const feito=t=>t.status==='feito';
     const feitas=ts.filter(feito);
     $('#k-res').textContent=`${feitas.length} de ${ts.length} feitas`;
@@ -679,7 +687,7 @@ function renderOrganizador(){
     let h='';
     dias.forEach(d=>{const l=pend.filter(t=>(t.quando||'')===d);const atr=d&&d<hj;
       const nome=d===hj?'Hoje':d===maisDias(hj,1)?'Amanhã':d?diaTxt(d):'Sem data';
-      h+=`<h3 class="kdia${atr?' atr':''}">${nome}${atr?' <span class="mute">atrasada'+(l.length>1?'s':'')+'</span>':''}</h3><ul class="kl">${l.map(li).join('')}</ul>`});
+      h+=`<h3 class="kdia${atr?' atr':''}">${nome}${atr?' <span class="mute">atrasada'+(l.length>1?'s':'')+'</span>':''}${DIAS.includes(d)?` <span class="mute">· ${prontas(d)} de 15 visitas prontas</span>`:''}</h3><ul class="kl">${l.map(li).join('')}</ul>`});
     if(!pend.length&&ts.length)h+='<p class="mute" style="margin-top:18px">Tudo feito! 🎉</p>';
     if(feitas.length)h+=`<details class="kfeitos"><summary>✓ Feitas (${feitas.length})</summary><ul class="kl">${feitas.map(li).join('')}</ul></details>`;
     L.innerHTML=h||'<p class="mute">Nenhuma tarefa ainda. Escreva a primeira acima.</p>';
