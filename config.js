@@ -1,6 +1,6 @@
-/* Preencha com os dados do seu projeto Supabase (Project Settings → API).
-   A "anon key" é pública por natureza: quem protege os dados são as regras do arquivo supabase/schema.sql. */
+/* Projeto Supabase (Project Settings → API).
+   A chave publishable é pública por natureza: quem protege os dados são as regras do arquivo supabase/schema.sql. */
 window.PESQUISA_CONFIG = {
-  SUPABASE_URL: 'https://SEU-PROJETO.supabase.co',
-  SUPABASE_ANON_KEY: 'COLE-AQUI-A-ANON-KEY'
+  SUPABASE_URL: 'https://agzwflkgtmjqvrezwxqr.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_q5ees1jCLv7on2ha5KoQng_9iG-Z8v0'
 };
