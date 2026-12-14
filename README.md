@@ -3,6 +3,7 @@
 Site para os pesquisadores lançarem as visitas de cliente oculto (loja, produtos, preço da garantia de +12/+24/+36 meses, checklist e fotos) e para Marketing Ops baixar o relatório e a planilha no formato da planilha padrão (119 faixas).
 
 - **Coleta**: uma visita por orçamento, com fotos da etiqueta e do orçamento.
+- **Organizador**: tarefas da equipe em A fazer / Fazendo / Feito e as faixas que ainda faltam cotar em cada loja.
 - **Roteiro**: Visita 1 = Básico, Visita 2 = Intermediário, Visita 3 = Premium.
 - **Relatório**: tabela padrão por loja e do mercado, comparativo, checklist e uma ficha por visita. Baixa em `.xlsx`, `.csv` ou HTML (para salvar em PDF).
 
@@ -16,12 +17,13 @@ O site é estático (GitHub Pages). Os dados ficam no **Supabase**: banco, fotos
 | `supa.js` | Liga o site ao Supabase (login, banco, fotos, downloads) |
 | `config.js` | URL e chave pública do seu projeto Supabase |
 | `supabase/schema.sql` | Tabelas, regras de acesso e bucket de fotos |
+| `supabase/02_organizador.sql` | Tabela de tarefas do Organizador, com as tarefas iniciais |
 
 ## Configuração (uma vez)
 
 ### 1. Supabase
 1. Crie um projeto em [supabase.com](https://supabase.com) (o plano gratuito serve).
-2. Em **SQL Editor**, cole e rode o conteúdo de `supabase/schema.sql`.
+2. Em **SQL Editor**, cole e rode o conteúdo de `supabase/schema.sql` e depois o de `supabase/02_organizador.sql`.
 3. Ainda no SQL Editor, cadastre a equipe:
    ```sql
    insert into public.membros (email, papel) values

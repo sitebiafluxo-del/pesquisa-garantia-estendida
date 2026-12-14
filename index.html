@@ -83,7 +83,22 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .fxinfo b{color:var(--ink)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.ge{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){button,nav a{transition:background .15s}}
-@media print{.top,.ctl,#v-coleta,#v-roteiro,.noprint{display:none!important}main{padding:0;max-width:none}}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.kcol{background:var(--tile);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:120px}
+.kcol h3{margin:2px 4px 2px;display:flex;align-items:center;gap:8px}
+.kcol h3 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.kc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.kc.hoje{border-left:4px solid #f5b400}
+.kc .meta{font-size:13px;color:var(--mute)}
+.kc .row button{min-height:36px;padding:4px 12px;font-size:14px}
+.k-feito .kc b{text-decoration:line-through;text-decoration-color:var(--mute)}
+.fcat{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchips span{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--tile);border:1px solid var(--line)}
+.fchips span.ok{background:light-dark(#e3f3ea,#163225);border-color:light-dark(#b9dcc8,#2c5a43);color:var(--ok)}
+details.card>summary{gap:10px;flex-wrap:wrap}
+@media(max-width:800px){.kan{grid-template-columns:minmax(0,1fr)}.fcat{grid-template-columns:minmax(0,1fr)}}
+@media print{.top,.ctl,#v-coleta,#v-organizador,#v-roteiro,.noprint{display:none!important}main{padding:0;max-width:none}}
 </style>
 <style id="paper">
 .sheet{background:#fff;color:#1b2638;width:100%;max-width:1120px;margin:0 auto 28px;aspect-ratio:297/210;padding:clamp(18px,3.4%,40px) clamp(16px,4.4%,48px) 0;display:flex;flex-direction:column;box-shadow:0 2px 14px rgba(15,30,60,.14);font-family:"Noto Sans",system-ui,sans-serif;font-size:14px;line-height:1.5;position:relative}
@@ -160,12 +175,15 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
   <p>Lançamento das visitas e relatório da pesquisa de preço</p>
   <nav>
     <a href="#coleta" id="t-coleta">Coleta</a>
+    <a href="#organizador" id="t-organizador">Organizador</a>
     <a href="#roteiro" id="t-roteiro">Roteiro</a>
     <a href="#relatorio" id="t-relatorio">Relatório</a>
   </nav>
 </header>
 
 <main id="v-coleta"><p class="mute">Carregando…</p></main>
+
+<main id="v-organizador" class="hide"><p class="mute">Carregando…</p></main>
 
 <main id="v-roteiro" class="hide">
   <h2>Roteiro do cliente oculto</h2>
@@ -308,8 +326,8 @@ $('#listas').innerHTML=[1,2,3].map(v=>`<div class="card"><h3>${VISITA[v]}</h3><d
 /* ---------- rotas ---------- */
 function route(){
   const h=location.hash.slice(1);
-  view=['coleta','roteiro','relatorio'].includes(h)?h:'coleta';
-  for(const k of ['coleta','roteiro','relatorio']){
+  view=['coleta','organizador','roteiro','relatorio'].includes(h)?h:'coleta';
+  for(const k of ['coleta','organizador','roteiro','relatorio']){
     $('#v-'+k).classList.toggle('hide',k!==view);
     const t=$('#t-'+k); if(k===view)t.setAttribute('aria-current','page');else t.removeAttribute('aria-current');
   }
@@ -320,6 +338,7 @@ addEventListener('hashchange',route);
 function render(){
   if(view==='coleta'){ if(edit){ if(!V.querySelector('#ed'))renderEditor(); } else renderLista(); }
   if(view==='relatorio')renderRelatorio();
+  if(view==='organizador')renderOrganizador();
 }
 
 /* ---------- lista de visitas ---------- */
@@ -500,6 +519,72 @@ async function salvar(sairDepois){
 }
 async function excluir(){try{await db.collection('visitas').doc(edit.id).delete();store.del('ge-rascunho');sair()}catch(e){msg('Não foi possível excluir agora.')}}
 function sair(){edit=null;dirty=false;renderLista();scrollTo(0,0)}
+
+
+/* ---------- organizador: tarefas (a fazer / fazendo / feito) e faixas que faltam ---------- */
+let tarefas=[],carregouT=false,erroT=false;
+const ST=[['afazer','A fazer','#5a6a80'],['fazendo','Fazendo','#f5b400'],['feito','Feito','#1e7b4a']];
+const SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const diaTxt=d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d)?SEM[new Date(d+'T12:00').getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7):'Sem data';
+const O=$('#v-organizador');
+const n0=v=>Math.floor(v).toLocaleString('pt-BR');
+function renderOrganizador(){
+  if(!db&&carregou){O.innerHTML=`<div class="msg">Entre com seu e-mail (acima) para ver o organizador.</div>`;return}
+  if(!$('#k-shell'))O.innerHTML=`<div id="k-shell">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Organizador da pesquisa</h2><span id="k-res" class="mute"></span></div>
+    <div class="prog" style="height:10px;margin-bottom:16px"><i id="k-bar" style="width:0"></i></div>
+    <div id="k-msg"></div>
+    <div class="kan" id="k-tarefas"></div>
+    <form id="k-form" class="card"><h3>Nova tarefa</h3><div class="grid">
+      <label for="k-tit">O que fazer<input id="k-tit" required placeholder="Ex.: Visitar Magalu Centro"></label>
+      <label for="k-dia">Dia<input id="k-dia" type="date"></label>
+      <label for="k-resp">Quem<input id="k-resp" placeholder="Ex.: Poly ou Marketing Ops"></label>
+    </div><div class="row" style="margin-top:12px"><button class="pri" type="submit">Adicionar tarefa</button></div></form>
+    <h2 style="margin-top:28px">Faixas que faltam por loja</h2>
+    <p class="mute" style="margin-top:0">Verde = já tem cotação. Cinza = falta cotar. Use nas visitas extras: escolha produtos com preço nas faixas cinza.</p>
+    <div id="k-faltam"></div></div>`;
+  if(!carregouT){$('#k-tarefas').innerHTML='<p class="mute">Carregando tarefas…</p>'}
+  else if(erroT&&!tarefas.length){$('#k-tarefas').innerHTML='<div class="msg err">Não foi possível ler as tarefas. Confira se o arquivo supabase/02_organizador.sql foi rodado no Supabase.</div>'}
+  else{
+    const ts=[...tarefas].sort((a,b)=>(a.quando||'9').localeCompare(b.quando||'9')||(a.ordem||999)-(b.ordem||999)||String(a.titulo).localeCompare(String(b.titulo)));
+    const feitas=ts.filter(t=>t.status==='feito').length,hj=hoje();
+    const pend=ts.filter(t=>t.status!=='feito'&&t.quando&&t.quando<=hj).length;
+    $('#k-res').textContent=`${feitas} de ${ts.length} feitas`+(pend?` · ${pend} para hoje ou atrasada${pend===1?'':'s'}`:'');
+    $('#k-bar').style.width=(ts.length?feitas/ts.length*100:0)+'%';
+    const bt=(id,to,txt,cls='')=>`<button type="button" class="${cls}" data-tk="${esc(id)}" data-to="${to}">${txt}</button>`;
+    const card=t=>{const s=t.status||'afazer';const atras=s!=='feito'&&t.quando&&t.quando<hj;
+      return `<article class="kc${s!=='feito'&&t.quando===hj?' hoje':''}"><b>${esc(t.titulo)}</b><span class="meta">${diaTxt(t.quando)}${atras?' · <span class="badge bad">atrasada</span>':''}${t.resp?' · '+esc(t.resp):''}${s==='feito'&&t.feitoEm?' · feito em '+esc(diaTxt(t.feitoEm.slice(0,10))):''}</span>
+      <div class="row">${s==='afazer'?bt(t.id,'fazendo','Começar','pri')+bt(t.id,'feito','Concluir'):s==='fazendo'?bt(t.id,'feito','Concluir','pri')+bt(t.id,'afazer','Voltar','ghost'):bt(t.id,'fazendo','Reabrir','ghost')}<button type="button" class="ghost" data-tdel="${esc(t.id)}">Excluir</button></div></article>`};
+    $('#k-tarefas').innerHTML=ST.map(([s,lab,cor])=>{const l=ts.filter(t=>(t.status||'afazer')===s);return `<section class="kcol k-${s}"><h3><i style="background:${cor}"></i>${lab} <span class="mute">(${l.length})</span></h3>${l.map(card).join('')||'<p class="mute" style="margin:4px">Nada aqui.</p>'}</section>`}).join('');
+  }
+  /* faixas que faltam */
+  const cot=cotacoes(visitas).filter(c=>c.f);
+  $('#k-faltam').innerHTML=LOJAS.map(l=>{const tem=new Map();cot.filter(c=>lojaNome(c.v)===l).forEach(c=>tem.set(c.f.id,(tem.get(c.f.id)||0)+1));
+    const nv=visitas.filter(v=>lojaNome(v)===l).length;
+    return `<details class="card"><summary><span class="chip" style="background:${corLoja(l)}">${esc(l)}</span><span>${tem.size} de ${FX.length} faixas com cotação · faltam ${FX.length-tem.size} · ${nv} visita${nv===1?'':'s'}</span></summary>
+    ${PADRAO.map(([cod,cat])=>{const fs=CAT[cod].fx;const ok=fs.filter(f=>tem.has(f.id)).length;return `<div class="fcat"><span><b>${cat}</b><br><span class="mute" style="font-size:13px">${ok} de ${fs.length}</span></span><div class="fchips">${fs.map(f=>`<span class="${tem.has(f.id)?'ok':''}" title="${tem.has(f.id)?tem.get(f.id)+' cotação(ões)':'falta cotar'}">${n0(f.de)} a ${n0(f.ate)}</span>`).join('')}</div></div>`}).join('')}</details>`}).join('');
+}
+const kmsg=(t,err=true)=>{const b=$('#k-msg');if(b)b.innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''};
+const semId=({id,...r})=>r;
+O.addEventListener('click',async ev=>{
+  const b=ev.target.closest('button');if(!b||!db)return;
+  if(b.dataset.tk){const t=tarefas.find(x=>x.id===b.dataset.tk);if(!t)return;const to=b.dataset.to;
+    const novo={...semId(t),status:to,feitoEm:to==='feito'?new Date().toISOString():null};
+    Object.assign(t,novo);renderOrganizador();
+    try{await db.collection('tarefas').doc(t.id).set(novo);kmsg('')}catch(e){kmsg(e&&e.code==='invalid_argument'?'Seu acesso não permite alterar tarefas.':'Não foi possível salvar agora. Tente de novo.')}
+    return}
+  if(b.dataset.tdel){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmar exclusão';return}
+    const id=b.dataset.tdel;tarefas=tarefas.filter(x=>x.id!==id);renderOrganizador();
+    try{await db.collection('tarefas').doc(id).delete()}catch(e){kmsg('Não foi possível excluir agora.')}}
+});
+O.addEventListener('submit',async ev=>{
+  if(ev.target.id!=='k-form')return;ev.preventDefault();if(!db)return;
+  const tit=$('#k-tit').value.trim();if(!tit)return;
+  const ref=db.collection('tarefas').doc();
+  const doc={titulo:tit,quando:$('#k-dia').value||'',resp:$('#k-resp').value.trim(),status:'afazer',ordem:999,criadoEm:new Date().toISOString()};
+  tarefas.push({id:ref.id,...doc});$('#k-tit').value='';renderOrganizador();
+  try{await ref.set(doc);kmsg('')}catch(e){tarefas=tarefas.filter(x=>x.id!==ref.id);renderOrganizador();kmsg(e&&e.code==='invalid_argument'?'Seu acesso não permite criar tarefas.':'Não foi possível salvar a tarefa. Tente de novo.')}
+});
 
 /* ---------- relatório ---------- */
 function filtrar(){const L=$('#r-loja').value,C=$('#r-cid').value;return visitas.filter(v=>(!L||lojaNome(v)===L)&&(!C||(v.cidade||'')===C))}
@@ -832,6 +917,7 @@ async function start(){
   if(!db){carregou=true;render();return}
   const tm=setTimeout(()=>{lento=true;render()},10000);
   db.collection('visitas').onSnapshot(s=>{visitas=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(tm);lento=false}carregou=true;render()},e=>{clearTimeout(tm);carregou=true;lento=false;render()});
+  db.collection('tarefas').onSnapshot(s=>{tarefas=s.docs.map(d=>({id:d.id,...d.data()}));carregouT=true;if(view==='organizador')renderOrganizador()},()=>{carregouT=true;erroT=true;if(view==='organizador')renderOrganizador()});
   db.doc('config/main').onSnapshot(s=>{cfg=s.exists?{...s.data()}:{};if(view==='relatorio')renderRelatorio()},()=>{});
   use('assets').then(a=>{assets=a;refreshFotos()}).catch(()=>{});
   use('downloads').then(d=>{dl=d}).catch(()=>{});

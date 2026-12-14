@@ -80,39 +80,44 @@
     return x;
   };
 
-  /* ----- banco ----- */
-  const ouvintes = [];
-  let tRec = null;
-  async function recarregar() {
-    const docs = [];
+  /* ----- banco: coleções "visitas" e "tarefas", uma tabela cada (id, doc jsonb) ----- */
+  const TABELAS = ['visitas', 'tarefas'];
+  const estado = {};
+  const st = t => (estado[t] ||= { ouvintes: [], timer: null, ligado: false });
+  async function recarregar(t) {
+    const e = st(t), docs = [];
     for (let de = 0; ; de += 1000) {
-      const { data, error } = await sb.from('visitas').select('id,doc').order('id').range(de, de + 999);
-      if (error) { ouvintes.forEach(o => o.onErr && o.onErr(erro(error))); return; }
+      const { data, error } = await sb.from(t).select('id,doc').order('id').range(de, de + 999);
+      if (error) { e.ouvintes.forEach(o => o.onErr && o.onErr(erro(error))); return; }
       docs.push(...data);
       if (data.length < 1000) break;
     }
     const snap = { docs: docs.map(r => ({ id: r.id, data: () => r.doc })), metadata: { fromCache: false } };
-    ouvintes.forEach(o => o.cb(snap));
+    e.ouvintes.forEach(o => o.cb(snap));
   }
-  const agendar = () => { clearTimeout(tRec); tRec = setTimeout(recarregar, 400); };
+  const agendar = t => { const e = st(t); clearTimeout(e.timer); e.timer = setTimeout(() => recarregar(t), 400); };
 
   const db = {
     collection(nome) {
-      if (nome !== 'visitas') throw new Error('coleção desconhecida');
+      if (!TABELAS.includes(nome)) throw new Error('coleção desconhecida');
       return {
         doc(id) {
           id = id || crypto.randomUUID();
           return {
             id,
-            async set(doc) { const { error } = await sb.from('visitas').upsert({ id, doc }); if (error) throw erro(error); agendar(); },
-            async delete() { const { error } = await sb.from('visitas').delete().eq('id', id); if (error) throw erro(error); agendar(); },
+            async set(doc) { const { error } = await sb.from(nome).upsert({ id, doc }); if (error) throw erro(error); agendar(nome); },
+            async delete() { const { error } = await sb.from(nome).delete().eq('id', id); if (error) throw erro(error); agendar(nome); },
           };
         },
         onSnapshot(cb, onErr) {
-          ouvintes.push({ cb, onErr });
-          recarregar();
-          sb.channel('visitas').on('postgres_changes', { event: '*', schema: 'public', table: 'visitas' }, agendar).subscribe();
-          addEventListener('focus', agendar);
+          const e = st(nome);
+          e.ouvintes.push({ cb, onErr });
+          recarregar(nome);
+          if (!e.ligado) {
+            e.ligado = true;
+            sb.channel(nome).on('postgres_changes', { event: '*', schema: 'public', table: nome }, () => agendar(nome)).subscribe();
+            addEventListener('focus', () => agendar(nome));
+          }
           return () => {};
         },
       };
