@@ -83,6 +83,9 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .fxinfo b{color:var(--ink)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}.ge{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){button,nav a{transition:background .15s}}
+[data-pdia][aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.mais{margin-top:12px}.mais summary{cursor:pointer;color:var(--mute);font-size:14px;padding:4px 0}.mais .grid{margin-top:8px}
+.como ol{margin:0 0 8px;padding-left:22px;line-height:1.6}
 .kadd{display:flex;gap:8px;margin-bottom:6px}.kadd input{flex:1}.kadd select{width:auto;flex:none}
 .kdia{margin:18px 0 4px;font-size:15px;display:flex;gap:8px;align-items:baseline}.kdia .mute{font-weight:400;font-size:14px}
 .kdia.atr{color:var(--bad)}
@@ -99,6 +102,7 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .fcat{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);align-items:start}
 .fchips{display:flex;flex-wrap:wrap;gap:6px}
 .fchips span{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--tile);border:1px solid var(--line)}
+.fchips span.no{text-decoration:line-through;opacity:.55}
 .fchips span.ok{background:light-dark(#e3f3ea,#163225);border-color:light-dark(#b9dcc8,#2c5a43);color:var(--ok)}
 details.card>summary{gap:10px;flex-wrap:wrap}
 @media(max-width:800px){.fcat{grid-template-columns:minmax(0,1fr)}}
@@ -276,7 +280,7 @@ const NIVEIS=[
 ];
 const NIV=['','Básico','Intermediário','Premium'];
 const VIS_DO_NIV={1:1,2:2,3:3};
-const VISITA={1:'Visita 1 – Básico',2:'Visita 2 – Intermediário',3:'Visita 3 – Premium',0:'Avulsa'};
+const VISITA={1:'Visita 1 – Básico',2:'Visita 2 – Intermediário',3:'Visita 3 – Premium',4:'Lista do dia',0:'Avulsa'};
 const ALVOS=[];
 NIVEIS.forEach(([cod,ls])=>{let ini=0;ls.forEach(([ate,o],i)=>{const fs=CAT[cod].fx.filter(f=>f.de>ini&&f.ate<=ate+0.01);ALVOS.push({id:cod+':'+(i+1),cod,cat:CAT[cod].cat,n:i+1,v:VIS_DO_NIV[i+1],de:fs[0].de,ate:fs[fs.length-1].ate,fx:fs,o});ini=ate})});
 const alvo=id=>ALVOS.find(a=>a.id===id);
@@ -346,6 +350,70 @@ function render(){
 }
 
 /* ---------- lista de visitas ---------- */
+/* ---------- plano aprovado: 5 pesquisadores, 15 a 17/12, 3 visitas por dia, 8 faixas por visita ---------- */
+const DIAS=['2026-12-15','2026-12-16','2026-12-17'];
+const NPESQ=5,NPROD=8;
+const PLANO={};
+for(let r=0;r<4;r++)PLANO[r+1]=DIAS.map((_,d)=>[0,1,2].map(j=>LOJAS[(r+d+j)%4]));
+PLANO[5]=[['Magalu','Casas Bahia','Novalar'],['Magalu','Casas Bahia','Martinello'],['Magalu','Casas Bahia','Novalar']];
+/* produtos vistos no site de cada loja, por faixa (ordem das 119 faixas); Magalu e Casas Bahia: soma dos dois + 10 pontos */
+const CATAL={Martinello:'1,5,2,4,7,0,0,0,0,4,4,0,2,0,2,0,0,0,0,0,0,0,0,2,3,2,3,0,0,0,0,0,0,0,0,2,3,1,1,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,3,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,4,3,8,8,7,0,0,1,5,2,1,0,0,0,0,0,0,1,1,0,0,2,2,2,4,1,0,0,1,0,0,0,0,1,2,2,1,0,0,0,0,0',Novalar:'0,0,3,6,1,1,0,0,3,1,3,2,4,2,2,3,2,0,0,0,0,0,0,7,8,4,1,0,0,0,0,0,0,0,0,1,1,2,3,4,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,6,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,3,5,7,4,5,2,0,0,1,3,2,0,2,0,1,1,0,1,0,0,0,3,1,2,4,3,1,0,3,0,0,1,0,4,0,2,3,0,0,0,0,0'};
+const PE={},QTD={};
+(()=>{const m=CATAL.Martinello.split(',').map(Number),n=CATAL.Novalar.split(',').map(Number);
+  const pe=(c,bonus)=>{const o={};PADRAO.forEach(([cod])=>{const fs=CAT[cod].fx,ix=fs.map(f=>FX.indexOf(f));const obs=ix.map((k,i)=>c[k]>0?i:-1).filter(i=>i>=0);
+    const lo=obs.length?Math.min(...obs):99,hi=obs.length?Math.max(...obs):-1;
+    fs.forEach((f,i)=>{o[f.id]=Math.min(.95,(c[ix[i]]>0?.9:lo<i&&i<hi?.5:.15)+bonus)})});return o};
+QTD.Martinello=m;QTD.Novalar=n;QTD.Magalu=QTD['Casas Bahia']=m.map((x,i)=>x+n[i]);
+    PE.Martinello=pe(m,0);PE.Novalar=pe(n,0);PE.Magalu=pe(m.map((x,i)=>x+n[i]),.1);PE['Casas Bahia']=PE.Magalu})();
+/* o que já se sabe da loja: faixas cotadas, sem produto na loja, tentativas sem resposta e faixas já reservadas em visita aberta */
+function estadoLoja(loja,ignorar){
+  const cot=new Set(),nao=new Set(),tent={},reserv=new Set();
+  visitas.filter(v=>lojaNome(v)===loja&&v.id!==ignorar).forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);const f=fxDo(it);if(f)cot.add(f.id);
+    const a=it.fxAlvo;if(!a)return;
+    if(it.res==='naotem')nao.add(a);else if(it.res==='naoinf')tent[a]=(tent[a]||0)+1;else if(!(it.preco>0)&&(v.data||'')>=hoje())reserv.add(a)}));
+  return {cot,nao,tent,reserv};
+}
+/* as 8 faixas com mais chance de existir e de render cotação, no máximo 1 por categoria */
+function listaDirigida(loja,ignorar){
+  const pe=PE[loja];if(!pe)return[];const s=estadoLoja(loja,ignorar);
+  const cand=FX.filter(f=>!s.cot.has(f.id)&&!s.nao.has(f.id)&&!s.reserv.has(f.id)).map(f=>({f,sc:pe[f.id]*Math.pow(.7,s.tent[f.id]||0),q:QTD[loja][FX.indexOf(f)]}))
+    .sort((a,b)=>b.sc-a.sc||b.q-a.q||FX.indexOf(a.f)-FX.indexOf(b.f));
+  /* melhor faixa de cada categoria; vão primeiro as categorias com mais faixas por cotar */
+  const resta={};cand.forEach(c=>resta[c.f.cod]=(resta[c.f.cod]||0)+c.sc);
+  const melhor=[];const vistas=new Set();cand.forEach(c=>{if(!vistas.has(c.f.cod)){vistas.add(c.f.cod);melhor.push(c)}});
+  melhor.sort((a,b)=>b.sc-a.sc||resta[b.f.cod]-resta[a.f.cod]);
+  const out=melhor.slice(0,NPROD).map(c=>c.f).sort((a,b)=>FX.indexOf(a)-FX.indexOf(b));
+  for(const c of cand){if(out.length>=NPROD)break;if(!out.includes(c.f))out.push(c.f)}
+  return out;
+}
+const fxPorId=id=>FX.find(f=>f.id===id);
+const visPlano=(p,dia,n)=>visitas.find(v=>v.plano&&+v.plano.p===p&&v.plano.dia===dia&&+v.plano.n===n);
+const feitaPlano=v=>v&&(v.itens||[]).length>0&&(v.itens||[]).every(it=>it.preco>0||it.res);
+const diaPadrao=()=>{const h=hoje();return DIAS.includes(h)?h:h<DIAS[0]?DIAS[0]:DIAS[DIAS.length-1]};
+function painelPlano(){
+  const p=store.get('ge-pnum')||'';const dia=store.get('ge-pdia')&&DIAS.includes(store.get('ge-pdia'))?store.get('ge-pdia'):diaPadrao();
+  const sel=`<label for="pnum" style="flex-direction:row;align-items:center;gap:8px;display:flex">Eu sou<select id="pnum" style="width:auto">${['<option value="">Escolha…</option>',...Array.from({length:NPESQ},(_,i)=>`<option value="${i+1}"${String(i+1)===String(p)?' selected':''}>Pesquisador ${i+1}</option>`),`<option value="todos"${p==='todos'?' selected':''}>Ver todos</option>`].join('')}</select></label>`;
+  const dias=`<div class="seg" role="group" aria-label="Dia">${DIAS.map(d=>`<button type="button" data-pdia="${d}" aria-pressed="${d===dia}">${diaTxt(d)}</button>`).join('')}</div>`;
+  let corpo='';
+  if(!p)corpo='<p class="mute" style="margin:8px 0 0">Escolha o seu número para ver as suas visitas.</p>';
+  else if(p==='todos'){
+    corpo=`<div class="scroll" style="margin-top:12px"><table class="rt"><thead><tr><th>Pesquisador</th>${DIAS.map(d=>`<th>${diaTxt(d)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:NPESQ},(_,i)=>i+1).map(q=>`<tr><td>Pesquisador ${q}</td>${DIAS.map((d,di)=>{const f=PLANO[q][di].filter((_,j)=>feitaPlano(visPlano(q,d,j+1))).length;return `<td>${f} de 3</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }else{
+    const di=DIAS.indexOf(dia);
+    corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
+      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>${j+1}ª visita do dia</b><span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok+' de '+its.length+' faixas respondidas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
+  }
+  return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div style="margin-top:12px">${dias}</div>`:''}${corpo}</section>`;
+}
+async function abrirPlano(p,dia,n){
+  const v=visPlano(p,dia,n);if(v)return abrir(v.id);
+  const loja=PLANO[p][DIAS.indexOf(dia)][n-1];const id=`p${p}-${dia}-${n}`;
+  edit={id,_novo:true,loja,lojaOutra:'',cidade:store.get('ge-cidade')||'',filial:'',data:dia,hora:agora(),visita:4,pesquisador:'Pesquisador '+p,plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
+    itens:listaDirigida(loja,id).map(f=>({...novoItem(f.cod),fxAlvo:f.id}))};
+  dirty=true;renderEditor();scrollTo(0,0);
+  await salvar();
+}
+
 function renderLista(){
   if(!db&&carregou){V.innerHTML=`<div class="msg">Entre com seu e-mail (acima) para lançar e ver as visitas.</div>`;return}
   if(!carregou){V.innerHTML=`<p class="mute">${lento?'Não foi possível buscar as visitas ainda. Verifique a conexão; a lista aparece assim que o banco responder.':'Carregando visitas…'}</p>`;return}
@@ -362,13 +430,15 @@ function renderLista(){
     corpo=`<div class="vlist">${vs.map(v=>{const its=(v.itens||[]);const ok=its.filter(it=>it.preco>0).length;const tot=Math.max(its.length,1);const nf=(v.fotos||[]).length+its.reduce((s,it)=>s+(it.fotos||[]).length,0);const ln=lojaNome(v);
       return `<button class="vc" data-abrir="${esc(v.id)}"><span><span class="chip" style="background:${corLoja(ln)}">${esc(ln)}</span></span><b>${esc(v.cidade||'Cidade não informada')}${v.filial?' – '+esc(v.filial):''}</b><span class="meta">${dBR(v.data)}${v.hora?' · '+esc(v.hora):''} · ${esc(VISITA[v.visita]??'')}</span><span class="meta">${ok} de ${its.length} produtos com preço · ${nf} foto${nf===1?'':'s'}</span><span class="prog"><i style="width:${Math.round(ok/tot*100)}%"></i></span></button>`}).join('')}</div>`;
   }
-  V.innerHTML=`${aviso}${r}<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">Visitas (${vs.length})</h2>${vs.length?novo:''}</div>${corpo}`;
+  V.innerHTML=`${aviso}${r}${podeEscrever!==false&&!somenteLeitura?painelPlano():''}<div class="row" style="justify-content:space-between;margin-bottom:14px"><h2 style="margin:0">Todas as visitas (${vs.length})</h2>${vs.length?novo:''}</div>${corpo}`;
 }
 
 V.addEventListener('click',ev=>{
   const t=ev.target.closest('button,[data-abrir]'); if(!t)return;
   if(t.id==='nova')return abrir(null);
   if(t.dataset.abrir)return abrir(t.dataset.abrir);
+  if(t.dataset.plano){const [p,dia,n]=t.dataset.plano.split('|');return abrirPlano(+p,dia,+n)}
+  if(t.dataset.pdia&&!edit){store.set('ge-pdia',t.dataset.pdia);return renderLista()}
   if(t.id==='rasc-abrir'){edit=store.get('ge-rascunho');edit.itens=(edit.itens||[]).map(normIt);dirty=true;return renderEditor()}
   if(t.id==='rasc-desc'){store.del('ge-rascunho');return renderLista()}
 });
@@ -400,24 +470,29 @@ function fxInfo(it){
   return s;
 }
 function dentroBadge(it){const f=fxDo(it);return f==null?'':f?`<span class="badge ok">Faixa ${f.n} do padrão</span>`:'<span class="badge bad">Fora do padrão</span>'}
+const RES={naotem:'Não tem na loja',naoinf:'Vendedor não informou'};
+function alvoHead(it,i){const f=fxPorId(it.fxAlvo);const c=CAT[it.cat];
+  return `<header style="align-items:flex-start"><div><b style="font-size:17px">${i+1}. ${esc(c?c.cat:'')}</b><br><span>Procure um produto de <b>${f?brl(f.de):''} a ${f?brl(f.ate):''}</b></span></div></header>
+  ${it.res?`<p class="msg" style="margin:10px 0 0">${RES[it.res]} <button type="button" class="ghost" data-res="${i}|">Desfazer</button></p>`:`<div class="row" style="margin:10px 0 4px;gap:8px">${Object.entries(RES).map(([k,t])=>`<button type="button" class="ghost" data-res="${i}|${k}">${t}</button>`).join('')}</div>`}
+  <p class="fxinfo mute" id="fi-${it.k}" style="margin:6px 0 0">${it.preco>0?fxInfo(it):''}</p>`}
 function itemHTML(it,i){
   return `<article class="item" data-k="${it.k}">
-   <header><select id="f-cat-${it.k}" aria-label="Categoria" data-f="cat" data-i="${i}">${catOpts(it.cat)}</select><button type="button" class="ghost" data-rmitem="${i}">Remover</button></header>
-   <p class="fxinfo mute" id="fi-${it.k}">${fxInfo(it)}</p>
-   <div class="grid">
-    ${fld('produto','Produto visto (marca e modelo)',it.produto,'placeholder="N/D se a loja não tiver"',i)}
+   ${it.fxAlvo?alvoHead(it,i):`<header><select id="f-cat-${it.k}" aria-label="Categoria" data-f="cat" data-i="${i}">${catOpts(it.cat)}</select><button type="button" class="ghost" data-rmitem="${i}">Remover</button></header>
+   <p class="fxinfo mute" id="fi-${it.k}">${fxInfo(it)}</p>`}
+   ${it.res?'':`<div class="grid">
+    ${fld('produto','Produto visto (marca e modelo)',it.produto,'placeholder="Ex.: Samsung 50 pol. CU7700"',i)}
     <label for="f-preco-${it.k}">Preço do produto à vista (R$) <span id="db-${it.k}">${dentroBadge(it)}</span><input id="f-preco-${it.k}" data-f="preco" data-i="${i}" data-n inputmode="decimal" placeholder="0,00" value="${esc(n2(it.preco))}"></label>
-    ${selF('origem','De onde veio o preço',['',...ORIGENS],it.origem,i)}
-    ${fld('precoSite','Preço no site hoje (opcional)',it.precoSite,'',i,true)}
    </div>
    <div class="ge">${[['ge12','+12 meses'],['ge24','+24 meses'],['ge36','+36 meses']].map(([k,l])=>`<label for="f-${k}-${it.k}">Garantia ${l} (R$)<input id="f-${k}-${it.k}" data-f="${k}" data-i="${i}" data-n inputmode="decimal" placeholder="0,00" value="${esc(n2(it[k]))}"><span class="p" id="p-${k}-${it.k}">${pct(it,k)!=null?pc(pct(it,k))+' do produto':''}</span></label>`).join('')}</div>
-   <div class="grid">
+   <p style="margin:12px 0 0;font-weight:600;font-size:14px">Foto da etiqueta ou do orçamento</p>
+   ${fotosHTML(it.fotos,i)}
+   <details class="mais"><summary>Mais detalhes (opcional)</summary><div class="grid">
+    ${selF('origem','De onde veio o preço',['',...ORIGENS],it.origem,i)}
+    ${fld('precoSite','Preço no site hoje',it.precoSite,'',i,true)}
     ${fld('valeDe','Vendedor disse que vale de (R$)',it.valeDe,'',i,true)}
     ${fld('valeAte','até (R$)',it.valeAte,'',i,true)}
     ${fld('obs','Observação',it.obs,'placeholder="Ex.: 10x de 39,90; desconto na garantia"',i)}
-   </div>
-   <p style="margin:12px 0 0;font-weight:600;font-size:14px">Fotos da etiqueta / orçamento</p>
-   ${fotosHTML(it.fotos,i)}
+   </div></details>`}
   </article>`;
 }
 function renderEditor(){
@@ -425,22 +500,24 @@ function renderEditor(){
   V.innerHTML=`<div id="ed">
   <div class="bar"><button type="button" class="ghost" id="voltar">← Visitas</button><span class="sp"></span><span id="edstat" class="mute" role="status"></span><button type="button" class="pri" id="salvar">Salvar</button></div>
   <div id="edmsg"></div>
-  <h2 style="font-size:26px">${e._novo?'Nova visita':'Visita'}</h2>
+  <h2 style="font-size:26px">${e.plano?`${esc(e.loja)} · ${e.plano.n}ª visita de ${diaTxt(e.data)}`:e._novo?'Nova visita':'Visita'}</h2>
+  ${e.plano?`<section class="card como"><h2>Como fazer</h2><ol><li>Ache na loja um produto de cada faixa abaixo.</li><li>Pergunte o preço da garantia de 12, 24 e 36 meses.</li><li>Digite os valores e tire foto da etiqueta.</li></ol><p class="mute" style="margin:0">Não achou o produto? Toque em <b>Não tem na loja</b>. O vendedor não disse o valor? Toque em <b>Vendedor não informou</b>. No fim, toque em <b>Salvar</b>.</p></section>`:''}
   <section class="card"><h2>Dados da visita</h2><div class="grid">
-    ${selF('loja','Loja',['',...LOJAS,'Outra'],e.loja)}
+    ${e.plano?'':selF('loja','Loja',['',...LOJAS,'Outra'],e.loja)}
     <span id="w-lojaOutra" class="${e.loja==='Outra'?'':'hide'}">${fld('lojaOutra','Nome da loja',e.lojaOutra)}</span>
     ${fld('cidade','Cidade',e.cidade,'autocomplete="address-level2"')}
     ${fld('filial','Filial / endereço',e.filial)}
+    ${e.plano?'</div><details class="mais"><summary>Mais detalhes (opcional)</summary><div class="grid">':''}
     ${fld('data','Data',e.data,'type="date"')}
     ${fld('hora','Hora',e.hora,'type="time"')}
-    ${selF('visita','Qual visita',[[1,VISITA[1]],[2,VISITA[2]],[3,VISITA[3]],[0,VISITA[0]]],e.visita)}
-    ${fld('pesquisador','Pesquisador(a)',e.pesquisador,'autocomplete="name"')}
+    ${e.plano?'':selF('visita','Qual visita',[[1,VISITA[1]],[2,VISITA[2]],[3,VISITA[3]],[0,VISITA[0]]],e.visita)}
+    ${e.plano?'':fld('pesquisador','Pesquisador(a)',e.pesquisador,'autocomplete="name"')}
     ${selF('seguradora','Seguradora (do orçamento/folheto)',['',...SEGS],e.seguradora)}
     ${fld('outrosSeguros','Outros seguros oferecidos',e.outrosSeguros,'placeholder="Ex.: roubo e furto"')}
-  </div><p class="mute" style="font-size:13px;margin:10px 0 0">O nome do pesquisador fica no banco para controle, mas não aparece no relatório.</p></section>
-  <section class="card"><h2>Produtos cotados</h2>
-    <p class="mute" style="margin-top:0">Um bloco por produto. Escolha a categoria e digite o preço: o site encaixa o produto na faixa da planilha padrão e calcula o % da garantia. O preço da loja física muda: diga sempre de onde veio o valor.</p>
-    <div class="row" style="margin-bottom:12px"><button type="button" id="prefill">Criar os 10 itens desta visita</button><button type="button" id="additem">+ Produto</button></div>
+  </div>${e.plano?'</details>':'<p class="mute" style="font-size:13px;margin:10px 0 0">O nome do pesquisador fica no banco para controle, mas não aparece no relatório.</p>'}</section>
+  <section class="card"><h2>${e.plano?'As '+e.itens.length+' faixas desta visita':'Produtos cotados'}</h2>
+    ${e.plano?'<p class="mute" style="margin-top:0">O site escolheu as faixas com mais chance de existir nesta loja e que ainda faltam.</p>':`<p class="mute" style="margin-top:0">Um bloco por produto. Escolha a categoria e digite o preço: o site encaixa o produto na faixa da planilha padrão e calcula o % da garantia. O preço da loja física muda: diga sempre de onde veio o valor.</p>`}
+    ${e.plano?'':'<div class="row" style="margin-bottom:12px"><button type="button" id="prefill">Criar os 10 itens desta visita</button><button type="button" id="additem">+ Produto</button></div>'}
     <div id="itens">${e.itens.map(itemHTML).join('')}</div>
     ${e.itens.length>2?'<button type="button" id="additem2">+ Produto</button>':''}
   </section>
@@ -473,6 +550,7 @@ function onField(ev){const t=ev.target;const f=t.dataset&&t.dataset.f;if(!f||!ed
   mudou();
 }
 V.addEventListener('input',onField);
+V.addEventListener('change',ev=>{if(ev.target.id==='pnum'&&!edit){store.set('ge-pnum',ev.target.value);renderLista()}});
 V.addEventListener('change',ev=>{const t=ev.target;if(t.matches('input[type=file][data-ph]'))return enviarFotos(t);onField(ev)});
 
 V.addEventListener('click',ev=>{
@@ -484,6 +562,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='additem'||t.id==='additem2'){edit.itens.push(novoItem());mudou();renderEditor();const last=V.querySelector('.item:last-of-type select');if(last)last.focus();return}
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
+  if(t.dataset.res!=null){const [i,r]=t.dataset.res.split('|');const it=edit.itens[+i];if(!it)return;it.res=r||'';if(r){it.preco=null;it.ge12=it.ge24=it.ge36=null}mudou();renderEditor();const el=V.querySelector(`[data-k="${it.k}"]`);if(el)el.scrollIntoView({block:'center'});return}
   if(t.dataset.ck){const k=t.dataset.ck,v=t.dataset.v;edit.checklist[k]=edit.checklist[k]===v?'':v;t.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(edit.checklist[k]===b.dataset.v)));mudou();return}
   if(t.dataset.rmph){const [key,j]=t.dataset.rmph.split('|');const alvo=key==='v'?edit:edit.itens[+key];const id=alvo.fotos[+j];alvo.fotos.splice(+j,1);mudou();const box=$('#ph-'+key);if(box)box.outerHTML=fotosHTML(alvo.fotos,key);if(assets&&id)assets.delete(id).catch(()=>{});return}
   if(t.id==='excluir'){$('#excbox').innerHTML=`<div class="confirm" style="margin-top:12px"><span>Excluir esta visita e todos os produtos dela?</span><button type="button" class="danger" id="exc-sim">Excluir</button><button type="button" class="ghost" id="exc-nao">Cancelar</button></div>`;return}
@@ -541,7 +620,7 @@ function renderOrganizador(){
     <form id="k-form" class="kadd"><input id="k-tit" aria-label="Nova tarefa" placeholder="+ Nova tarefa" autocomplete="off"><select id="k-dia" aria-label="Dia"></select></form>
     <div id="k-msg"></div><div id="k-tarefas"></div>
     <details class="card" style="margin-top:28px"><summary><b>Faixas que faltam por loja</b> <span class="mute">· use nas visitas extras</span></summary>
-    <p class="mute">Verde = já tem cotação. Cinza = falta cotar. Escolha produtos com preço nas faixas cinza.</p><div id="k-faltam"></div></details></div>`;
+    <p class="mute">Verde = já tem cotação. Riscada = a loja não tem. Cinza = falta cotar. Escolha produtos com preço nas faixas cinza.</p><div id="k-faltam"></div></details></div>`;
     const dias=[hj,maisDias(hj,1),maisDias(hj,2),maisDias(hj,3),maisDias(hj,4)];
     $('#k-dia').innerHTML=dias.map((d,i)=>`<option value="${d}">${i===0?'Hoje':i===1?'Amanhã':diaTxt(d)}</option>`).join('')+'<option value="">Sem data</option>'}
   const L=$('#k-tarefas');
@@ -567,10 +646,10 @@ function renderOrganizador(){
   }
   /* faixas que faltam */
   const cot=cotacoes(visitas).filter(c=>c.f);
-  $('#k-faltam').innerHTML=LOJAS.map(l=>{const tem=new Map();cot.filter(c=>lojaNome(c.v)===l).forEach(c=>tem.set(c.f.id,(tem.get(c.f.id)||0)+1));
+  $('#k-faltam').innerHTML=LOJAS.map(l=>{const tem=new Map();cot.filter(c=>lojaNome(c.v)===l).forEach(c=>tem.set(c.f.id,(tem.get(c.f.id)||0)+1));const nao=estadoLoja(l).nao;
     const nv=visitas.filter(v=>lojaNome(v)===l).length;
     return `<details class="card"><summary><span class="chip" style="background:${corLoja(l)}">${esc(l)}</span><span>${tem.size} de ${FX.length} faixas com cotação · faltam ${FX.length-tem.size} · ${nv} visita${nv===1?'':'s'}</span></summary>
-    ${PADRAO.map(([cod,cat])=>{const fs=CAT[cod].fx;const ok=fs.filter(f=>tem.has(f.id)).length;return `<div class="fcat"><span><b>${cat}</b><br><span class="mute" style="font-size:13px">${ok} de ${fs.length}</span></span><div class="fchips">${fs.map(f=>`<span class="${tem.has(f.id)?'ok':''}" title="${tem.has(f.id)?tem.get(f.id)+' cotação(ões)':'falta cotar'}">${n0(f.de)} a ${n0(f.ate)}</span>`).join('')}</div></div>`}).join('')}</details>`}).join('');
+    ${PADRAO.map(([cod,cat])=>{const fs=CAT[cod].fx;const ok=fs.filter(f=>tem.has(f.id)).length;return `<div class="fcat"><span><b>${cat}</b><br><span class="mute" style="font-size:13px">${ok} de ${fs.length}</span></span><div class="fchips">${fs.map(f=>`<span class="${tem.has(f.id)?'ok':nao.has(f.id)?'no':''}" title="${tem.has(f.id)?tem.get(f.id)+' cotação(ões)':nao.has(f.id)?'não tem na loja':'falta cotar'}">${n0(f.de)} a ${n0(f.ate)}</span>`).join('')}</div></div>`}).join('')}</details>`}).join('');
 }
 const kmsg=(t,err=true)=>{const b=$('#k-msg');if(b)b.innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''};
 const semId=({id,...r})=>r;
