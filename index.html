@@ -353,6 +353,7 @@ function render(){
 /* ---------- plano aprovado: 5 pesquisadores, 15 a 17/12, 3 visitas por dia, 8 faixas por visita ---------- */
 const DIAS=['2026-12-15','2026-12-16','2026-12-17'];
 const NPESQ=5,NPROD=8;
+const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
 const PLANO={};
 for(let r=0;r<4;r++)PLANO[r+1]=DIAS.map((_,d)=>[0,1,2].map(j=>LOJAS[(r+d+j)%4]));
 PLANO[5]=[['Magalu','Casas Bahia','Novalar'],['Magalu','Casas Bahia','Martinello'],['Magalu','Casas Bahia','Novalar']];
@@ -392,12 +393,12 @@ const feitaPlano=v=>v&&(v.itens||[]).length>0&&(v.itens||[]).every(it=>it.preco>
 const diaPadrao=()=>{const h=hoje();return DIAS.includes(h)?h:h<DIAS[0]?DIAS[0]:DIAS[DIAS.length-1]};
 function painelPlano(){
   const p=store.get('ge-pnum')||'';const dia=store.get('ge-pdia')&&DIAS.includes(store.get('ge-pdia'))?store.get('ge-pdia'):diaPadrao();
-  const sel=`<label for="pnum" style="flex-direction:row;align-items:center;gap:8px;display:flex">Eu sou<select id="pnum" style="width:auto">${['<option value="">Escolha…</option>',...Array.from({length:NPESQ},(_,i)=>`<option value="${i+1}"${String(i+1)===String(p)?' selected':''}>Pesquisador ${i+1}</option>`),`<option value="todos"${p==='todos'?' selected':''}>Ver todos</option>`].join('')}</select></label>`;
+  const sel=`<label for="pnum" style="flex-direction:row;align-items:center;gap:8px;display:flex">Eu sou<select id="pnum" style="width:auto">${['<option value="">Escolha…</option>',...Array.from({length:NPESQ},(_,i)=>`<option value="${i+1}"${String(i+1)===String(p)?' selected':''}>${pNome(i+1)}</option>`),`<option value="todos"${p==='todos'?' selected':''}>Ver todos</option>`].join('')}</select></label>`;
   const dias=`<div class="seg" role="group" aria-label="Dia">${DIAS.map(d=>`<button type="button" data-pdia="${d}" aria-pressed="${d===dia}">${diaTxt(d)}</button>`).join('')}</div>`;
   let corpo='';
   if(!p)corpo='<p class="mute" style="margin:8px 0 0">Escolha o seu número para ver as suas visitas.</p>';
   else if(p==='todos'){
-    corpo=`<div class="scroll" style="margin-top:12px"><table class="rt"><thead><tr><th>Pesquisador</th>${DIAS.map(d=>`<th>${diaTxt(d)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:NPESQ},(_,i)=>i+1).map(q=>`<tr><td>Pesquisador ${q}</td>${DIAS.map((d,di)=>{const f=PLANO[q][di].filter((_,j)=>feitaPlano(visPlano(q,d,j+1))).length;return `<td>${f} de 3</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+    corpo=`<div class="scroll" style="margin-top:12px"><table class="rt"><thead><tr><th>Pesquisador</th>${DIAS.map(d=>`<th>${diaTxt(d)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:NPESQ},(_,i)=>i+1).map(q=>`<tr><td>${pNome(q)}</td>${DIAS.map((d,di)=>{const f=PLANO[q][di].filter((_,j)=>feitaPlano(visPlano(q,d,j+1))).length;return `<td>${f} de 3</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
   }else{
     const di=DIAS.indexOf(dia);
     corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
@@ -408,7 +409,7 @@ function painelPlano(){
 async function abrirPlano(p,dia,n){
   const v=visPlano(p,dia,n);if(v)return abrir(v.id);
   const loja=PLANO[p][DIAS.indexOf(dia)][n-1];const id=`p${p}-${dia}-${n}`;
-  edit={id,_novo:true,loja,lojaOutra:'',cidade:store.get('ge-cidade')||'',filial:'',data:dia,hora:agora(),visita:4,pesquisador:'Pesquisador '+p,plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
+  edit={id,_novo:true,loja,lojaOutra:'',cidade:store.get('ge-cidade')||'',filial:'',data:dia,hora:agora(),visita:4,pesquisador:pNome(p),plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
     itens:listaDirigida(loja,id).map(f=>({...novoItem(f.cod),fxAlvo:f.id}))};
   dirty=true;renderEditor();scrollTo(0,0);
   await salvar();
