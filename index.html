@@ -107,7 +107,7 @@ details.card>summary{cursor:pointer;min-height:44px;display:flex;align-items:cen
 .fchips span.ok{background:light-dark(#e3f3ea,#163225);border-color:light-dark(#b9dcc8,#2c5a43);color:var(--ok)}
 details.card>summary{gap:10px;flex-wrap:wrap}
 @media(max-width:800px){.fcat{grid-template-columns:minmax(0,1fr)}}
-@media print{.top,.ctl,#v-coleta,#v-organizador,#v-roteiro,.noprint{display:none!important}main{padding:0;max-width:none}}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}.top,.ctl,#v-coleta,#v-organizador,#v-roteiro,.noprint{display:none!important}main{padding:0;max-width:none}}
 </style>
 <style id="paper">
 .sheet{background:#fff;color:#1b2638;width:100%;max-width:1120px;margin:0 auto 28px;aspect-ratio:297/210;padding:clamp(18px,3.4%,40px) clamp(16px,4.4%,48px) 0;display:flex;flex-direction:column;box-shadow:0 2px 14px rgba(15,30,60,.14);font-family:"Noto Sans",system-ui,sans-serif;font-size:14px;line-height:1.5;position:relative}
@@ -219,6 +219,7 @@ details.card>summary{gap:10px;flex-wrap:wrap}
     <label for="r-cid">Cidade<select id="r-cid"><option value="">Todas</option></select></label>
     <label class="chk" for="r-est"><input type="checkbox" id="r-est" checked>Completar faixas sem cotação com estimativa (≈)</label>
     <button id="b-xlsx" class="pri">Baixar planilha padrão (.xlsx)</button>
+    <button id="b-pdf" class="pri" title="No quadro que abrir, escolha Salvar como PDF">Salvar em PDF / Imprimir</button>
     <button id="b-html">Baixar relatório</button>
     <button id="b-csv">Exportar CSV</button>
     <button id="b-copy">Copiar CSV</button>
@@ -1011,6 +1012,7 @@ function planilha(vs,est){
 }
 const rmsg=(t,err)=>{$('#r-msg').innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''};
 $('#b-csv').addEventListener('click',async()=>{if(!dl){rmsg('Download indisponível aqui; use Copiar CSV.',true);return}try{await dl.save({filename:'pesquisa-garantia-estendida.csv',data:csv()});rmsg('')}catch(e){if(e&&e.code!=='declined')rmsg('Não foi possível baixar o CSV.',true)}});
+$('#b-pdf').addEventListener('click',()=>window.print());
 $('#b-xlsx').addEventListener('click',async()=>{
   if(!dl){rmsg('Download indisponível para o seu acesso.',true);return}
   const vs=filtrar();if(!vs.length){rmsg('Nenhuma visita lançada para este filtro.',true);return}
