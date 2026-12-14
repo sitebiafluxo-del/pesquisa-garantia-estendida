@@ -360,9 +360,9 @@ const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
 const PLANO={};
 for(let r=0;r<4;r++)PLANO[r+1]=DIAS.map((_,d)=>[0,1,2].map(j=>LOJAS[(r+d+j)%4]));
 PLANO[5]=[['Magalu','Casas Bahia','Novalar'],['Magalu','Casas Bahia','Martinello'],['Magalu','Casas Bahia','Novalar']];
-/* cidade e filiais (Magalu: site oficial lojas.magazineluiza.com.br; Casas Bahia: diretórios, o site oficial bloqueia consulta) */
+/* cidade e filiais (Magalu: site oficial lojas.magazineluiza.com.br; Casas Bahia: retirada na loja do site oficial) */
 const CIDADE='Maringá';
-const FILIAIS={Magalu:['Zona 01 – Av. Brasil, 3409','Centro – Av. Brasil, 3457','Centro – Av. Brasil, 4002','Av. Colombo, 9357 (Catuaí)'],'Casas Bahia':['Centro – Av. Brasil, 3300']};
+const FILIAIS={Magalu:['Zona 01 – Av. Brasil, 3409','Centro – Av. Brasil, 3457','Centro – Av. Brasil, 4002','Av. Colombo, 9357 (Catuaí)'],'Casas Bahia':['Maringá 1 – Av. Brasil, 3300','Maringá 2 – Av. Brasil, 3414']};
 /* cada visita vai para a filial que o pesquisador ainda não visitou e que tem menos visitas no dia e no total */
 const FILPLANO={};
 (()=>{const tot={},dia={},ja={};
