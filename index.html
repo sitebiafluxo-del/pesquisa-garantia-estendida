@@ -358,18 +358,18 @@ const DIAS=['2026-12-15','2026-12-16','2026-12-17'];
 const NPESQ=5,NPROD=8;
 const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
 const PLANO={};
-/* 01 a 03 em Cuiabá (Magalu, Casas Bahia, Martinello); 04 em Maringá (Magalu, Casas Bahia); 05 faz a Novalar em Rondônia, uma cidade por dia */
-const CIDADE_P={1:'Cuiabá',2:'Cuiabá',3:'Cuiabá',4:'Maringá',5:['Porto Velho','Ariquemes','Cacoal']};
+/* 01 a 03 em Rondonópolis (Magalu, Casas Bahia, Martinello); 04 em Maringá (Magalu, Casas Bahia); 05 faz a Novalar em Rondônia, uma cidade por dia */
+const CIDADE_P={1:'Rondonópolis',2:'Rondonópolis',3:'Rondonópolis',4:'Maringá',5:['Porto Velho','Ariquemes','Cacoal']};
 const cidP=(p,di)=>{const c=CIDADE_P[p];return Array.isArray(c)?c[di]||'':c||''};
 const cidLab=p=>Array.isArray(CIDADE_P[p])?'Rondônia':CIDADE_P[p];
 const CUI=['Magalu','Casas Bahia','Martinello'],N='Novalar',M='Magalu',C='Casas Bahia';
 for(let r=0;r<3;r++)PLANO[r+1]=DIAS.map((_,d)=>[0,1,2].map(j=>CUI[(r+d+j)%3]));
 PLANO[4]=[[M,C,M],[C,M,C],[M,C,M]];PLANO[5]=[[N,N,N],[N,N,N],[N,N,N]];
 /* filiais por cidade, dos sites oficiais (lojas.magazineluiza.com.br, martinello.com.br, novalar.com.br) em 14/12; Casas Bahia: falta confirmar */
-const FILIAIS={'Cuiabá':{
-  Magalu:['Centro-Sul – R. Treze de Junho, 421','Terceiro – R. Carmindo de Campos, 1523','Jd. Aclimação – Av. Hist. Rubens de Mendonça, 3300','Jd. Petrópolis – Av. Fernando Corrêa da Costa','Morada da Serra – R. Pernambuco, 241 (CPA II)'],
-  Martinello:['Centro-Sul – R. Treze de Junho, 573','Duque de Caxias – Av. José Monteiro de Figueiredo, 578','Tijucal – Av. Radialista Edson Luis da Silva','CPA I – R. Campinas, 100','Santa Cruz – Av. Archimedes Pereira Lima, 3248','Jd. Petrópolis – Av. Fernando Corrêa da Costa, 2390','CPA III – R. Trinta e Dois, 15','Jd. Aclimação – Av. Hist. Rubens de Mendonça, 3300','Pedra 90 – Av. Newton Rabello de Castro, 47'],
-  'Casas Bahia':['Cuiabá 1 – R. 13 de Junho, 169 (Centro)','Cuiabá 2 – R. 13 de Junho, 646 (Centro Norte)','Cristo Rei – R. Ary Paes Barreto, 1716 (Várzea Grande)']},
+const FILIAIS={'Rondonópolis':{
+  Magalu:['Centro – Av. Amazonas, 1132','Vila Operária – R. Pres. Castelo Branco, 539'],
+  Martinello:['Centro – R. Fernando Corrêa da Costa, 478','Centro – R. Fernando Corrêa da Costa, 1105','Vila Operária – R. Pres. Castelo Branco, 469','Centro – Av. Marechal Rondon, 1030','Centro – Av. Amazonas, 1080'],
+  'Casas Bahia':[]},
  'Maringá':{
   Magalu:['Zona 01 – Av. Brasil, 3409','Centro – Av. Brasil, 3457','Centro – Av. Brasil, 4002','Av. Colombo, 9357 (Catuaí)'],
   'Casas Bahia':['Maringá 1 – Av. Brasil, 3300','Maringá 2 – Av. Brasil, 3414']},
