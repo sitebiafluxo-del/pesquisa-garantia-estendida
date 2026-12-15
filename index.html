@@ -207,7 +207,7 @@ details.card>summary{gap:10px;flex-wrap:wrap}
       <li>Pergunte a garantia de +12, +24 e +36 meses e anote o valor total.</li>
       <li>O preço na loja física muda: anote de onde veio cada valor (etiqueta, vendedor, orçamento ou tela) e fotografe a etiqueta e o orçamento.</li>
       <li>Se der: "Se eu levar um modelo um pouco mais caro, a garantia muda?" Anote a faixa que o vendedor disser.</li>
-      <li>Não assine, não pague, não dê cartão. Não grave conversas.</li>
+      <li>Não assine, não pague, não dê cartão. Não grave atendimentos.</li>
       <li>Lance tudo aqui até 1 hora depois de sair da loja.</li>
     </ol>
   </div>
@@ -353,7 +353,7 @@ function render(){
 }
 
 /* ---------- lista de visitas ---------- */
-/* ---------- plano: 8 pesquisadores, 15 a 17/12, 1 loja por dia, até 5 conversas de até 6 faixas (2 produtos do mesmo par, até 3 faixas de cada) ---------- */
+/* ---------- plano: 8 pesquisadores, 15 a 17/12, 1 loja por dia, até 5 atendimentos de até 6 faixas (2 produtos do mesmo par, até 3 faixas de cada) ---------- */
 const DIAS=['2026-12-15','2026-12-16','2026-12-17'];
 const NPESQ=8,NPROD=6;
 const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
@@ -382,7 +382,7 @@ const FILIAIS={'Rondonópolis':{
   Novalar:['Matriz – Av. Jamari, 2700 (Áreas Especiais)','Alameda – Alameda do Ipê, 1891 (Setor 01)','Avenida – Av. Tancredo Neves, 1655 (Setor 01)','Galeria – Av. Tancredo Neves, 2307 (Setor 03)','Tancredo – Av. Tancredo Neves, 2197 (Setor 03)']},
  'Cacoal':{
   Novalar:['Cacoal I – Av. Sete de Setembro, 2265 (Centro)','Cacoal II – Av. Porto Velho, 2233 (Centro)','Cacoal III – Av. Porto Velho, 2188 (Centro)']}};
-/* a filial de cada pesquisador-dia vem da agenda: todas as conversas do dia na mesma loja */
+/* a filial de cada pesquisador-dia vem da agenda: todas as atendimentos do dia na mesma loja */
 const FILPLANO={};
 for(let p=1;p<=NPESQ;p++)AGENDA[p].forEach((d,di)=>{const fs=(FILIAIS[d.cid]||{})[d.loja]||[];const f=fs.find(x=>x.includes(d.num))||'';d.conv.forEach((_,j)=>FILPLANO[p+'|'+DIAS[di]+'|'+(j+1)]=f)});
 const filPlano=(p,dia,n)=>FILPLANO[p+'|'+dia+'|'+n]||'';
@@ -419,7 +419,7 @@ function listaDirigida(loja,ignorar){
   for(const c of cand){if(out.length>=NPROD)break;if(!out.includes(c.f))out.push(c.f)}
   return out;
 }
-/* repescagem de uma conversa: faixas "não informou" e sem comprovante de dias anteriores, num par só, até 3 por produto */
+/* repescagem de uma atendimento: faixas "não informou" e sem comprovante de dias anteriores, num par só, até 3 por produto */
 function repescagem(loja,k,ignorar,base){
   const pe=PE[loja];if(!pe||!k)return[];const s=estadoLoja(loja,ignorar);
   const cnt={};(base||[]).forEach(f=>cnt[f.cod]=(cnt[f.cod]||0)+1);let par=base&&base.length?PAR[base[0].cod]:null;
@@ -444,7 +444,7 @@ function painelPlano(){
   }else{
     const di=DIAS.indexOf(dia);
     corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
-      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>Conversa ${j+1}: ${esc(convNome(convPlano(+p,dia,j+1)))}</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
+      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>Atendimento ${j+1}: ${esc(convNome(convPlano(+p,dia,j+1)))}</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
   }
   return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div style="margin-top:12px">${dias}</div>`:''}${corpo}</section>`;
 }
@@ -569,7 +569,7 @@ function renderEditor(){
   V.innerHTML=`<div id="ed">
   <div class="bar"><button type="button" class="ghost" id="voltar">← Visitas</button><span class="sp"></span><span id="edstat" class="mute" role="status"></span><button type="button" class="pri" id="salvar">Salvar</button></div>
   <div id="edmsg"></div>
-  <h2 style="font-size:26px">${e.plano?`${esc(e.loja)} · conversa ${e.plano.n} de ${diaTxt(e.data)}`:e._novo?'Nova visita':'Visita'}</h2>
+  <h2 style="font-size:26px">${e.plano?`${esc(e.loja)} · atendimento ${e.plano.n} de ${diaTxt(e.data)}`:e._novo?'Nova visita':'Visita'}</h2>
   ${e.plano?`<section class="card como"><h2>Como fazer</h2><ol><li>Ache na loja um produto de cada faixa abaixo.</li><li>Pergunte o preço da garantia de 12, 24 e 36 meses.</li><li>Digite os valores e tire foto da etiqueta.</li></ol><p class="mute" style="margin:0">Não achou o produto? Toque em <b>Não tem na loja</b>. O vendedor não disse o valor? Toque em <b>Vendedor não informou</b>. No fim, toque em <b>Salvar</b>.</p></section>`:''}
   <section class="card"><h2>Dados da visita</h2><div class="grid">
     ${e.plano?'':selF('loja','Loja',['',...LOJAS,'Outra'],e.loja)}
@@ -636,7 +636,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – conversa ${edit.plano.n} (outro vendedor a cada conversa)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nPeça o orçamento com os 3 prazos e mande a foto: preço sem foto do orçamento volta para a repescagem.\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
+    const txt=`*${edit.loja} – atendimento ${edit.plano.n} (outro vendedor a cada atendimento)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nPeça o orçamento com os 3 prazos e mande a foto: preço sem foto do orçamento volta para a repescagem.\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
