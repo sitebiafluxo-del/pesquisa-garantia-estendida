@@ -372,9 +372,9 @@ function textoModelo(p,di){
 }
 function textoRoteiro(p,di){
   const {d,lojas}=roteiroDia(p,di);
-  return `*${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.cid}*\n${lojas.length} lojas hoje, nesta ordem. Em cada loja, 2 atendimentos com vendedores diferentes.\n`+
+  return `*${pNome(p)} – ${DIAS[di].slice(8,10)}/${DIAS[di].slice(5,7)}*\n`+
     lojas.map((l,i)=>{let k=0;const ls=l.ats.flatMap(a=>a.fs.map(f=>`${++k}. ${faixaTxt(f)}`));const r=repLoja(l);
-      return `\n*LOJA ${i+1} – ${l.loja}*\n\n`+(ls.length?ls.join('\n')+(r?`\n+ até ${r} da repescagem (a lista sai no dia, pelo site)`:''):`Repescagem: até ${r} faixas (a lista sai no dia, pelo site)`)}).join('\n')+'\n\n'+DEVOLVER;
+      return `${i?'\n':''}*LOJA ${i+1} – ${l.loja}*\n\n`+(ls.length?ls.join('\n')+(r?`\n+ até ${r} da repescagem (a lista sai no dia, pelo site)`:''):`Repescagem: até ${r} faixas (a lista sai no dia, pelo site)`)}).join('\n')+'\n\n'+DEVOLVER;
 }
 function renderRoteiro(){
   const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));
