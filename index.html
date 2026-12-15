@@ -210,6 +210,17 @@ details.card>summary{gap:10px;flex-wrap:wrap}
       <li>Mandar a resposta e as fotos no WhatsApp logo depois de cada atendimento.</li>
     </ol>
   </div>
+  <div class="card">
+    <h3>O que esperar das respostas</h3>
+    <p>Em cada atendimento, o pesquisador manda pelo WhatsApp:</p>
+    <ol>
+      <li><b>Garantia estendida de 12, 24 e 36 meses de cada faixa.</b> É o mais importante: sem os 3 valores, a faixa volta para a repescagem.</li>
+      <li><b>Foto da garantia:</b> orçamento impresso, print do WhatsApp do vendedor ou tela do sistema, com os 3 valores legíveis.</li>
+      <li><b>Foto do produto:</b> etiqueta com modelo e preço, para mostrar que o produto está dentro da faixa.</li>
+      <li><b>Nome do vendedor:</b> fica só no site, para a equipe. Não vai para o relatório.</li>
+    </ol>
+    <p class="mute">Ao lançar: cole a resposta, confira os 3 valores de cada faixa, anexe as duas fotos na faixa e escreva o nome no campo "Nome do vendedor que atendeu".</p>
+  </div>
   <div id="listas"></div>
 </main>
 
@@ -340,8 +351,8 @@ function roteiroDia(p,di){
 }
 function textoRoteiro(p,di){
   const {d,fil,ats}=roteiroDia(p,di);const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-  return `*${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.loja}*\n${fil?'Loja: '+fil+' ('+d.cid+')':d.cid}\nO dia todo nesta loja. Cada atendimento com um vendedor diferente. Peça a garantia de 12, 24 e 36 meses e mande a foto do orçamento.\n`+
-    ats.map(a=>`\n*Atendimento ${a.n}:* ${a.nome}\n`+(a.fs.length?a.fs.map((f,i)=>`${i+1}. ${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`).join('\n'):'A lista sai no dia, pelo site.')).join('\n');
+  return `*${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.loja}*\n${fil?'Loja: '+fil+' ('+d.cid+')':d.cid}\nO dia todo nesta loja. Cada atendimento com um vendedor diferente.\n`+
+    ats.map(a=>`\n*Atendimento ${a.n}:* ${a.nome}\n`+(a.fs.length?a.fs.map((f,i)=>`${i+1}. ${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`).join('\n'):'A lista sai no dia, pelo site.')).join('\n')+'\n\n*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, a faixa volta para a repescagem.';
 }
 function renderRoteiro(){
   const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));
@@ -423,8 +434,8 @@ const PE={},QTD={};
 QTD.Martinello=m;QTD.Novalar=n;QTD.Magalu=QTD['Casas Bahia']=m.map((x,i)=>x+n[i]);
     PE.Martinello=pe(m,0);PE.Novalar=pe(n,0);PE.Magalu=pe(m.map((x,i)=>x+n[i]),.1);PE['Casas Bahia']=PE.Magalu})();
 /* o que já se sabe da loja: faixas cotadas, sem produto na loja, tentativas sem resposta e faixas já reservadas em visita aberta */
-/* preço sem comprovante: só falado pelo vendedor ou sem foto; volta para a repescagem */
-const semComp=it=>it.preco>0&&(it.origem==='Vendedor (falado)'||!(it.fotos||[]).length);
+/* incompleto: falta algum dos 3 valores da garantia, falta foto, ou preço só falado */
+const semComp=it=>it.preco>0&&(it.origem==='Vendedor (falado)'||!(it.fotos||[]).length||!(it.ge12>0&&it.ge24>0&&it.ge36>0));
 function estadoLoja(loja,ignorar){
   const cot=new Set(),nao=new Set(),tent={},reserv=new Set(),semc=new Set();
   visitas.filter(v=>lojaNome(v)===loja&&v.id!==ignorar).forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);const f=fxDo(it);if(f&&semComp(it))semc.add(f.id);else if(f)cot.add(f.id);
@@ -664,7 +675,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – atendimento ${edit.plano.n} (outro vendedor a cada atendimento)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nPeça o orçamento com os 3 prazos e mande a foto: preço sem foto do orçamento volta para a repescagem.\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
+    const txt=`*${edit.loja} – atendimento ${edit.plano.n} (outro vendedor a cada atendimento)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\n\n*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, a faixa volta para a repescagem.\n\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nDepois mande as fotos da garantia e do produto.';
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
