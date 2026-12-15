@@ -353,23 +353,25 @@ function render(){
 }
 
 /* ---------- lista de visitas ---------- */
-/* ---------- plano aprovado: 5 pesquisadores, 15 a 17/12, 3 visitas por dia, 8 faixas por visita ---------- */
+/* ---------- plano: 8 pesquisadores, 15 a 17/12, 1 loja por dia, até 5 conversas de até 6 faixas (2 produtos do mesmo par, até 3 faixas de cada) ---------- */
 const DIAS=['2026-12-15','2026-12-16','2026-12-17'];
-const NPESQ=5,NPROD=8;
+const NPESQ=8,NPROD=6;
 const pNome=p=>'Pesquisador '+String(p).padStart(2,'0');
+const LISTAS={"R1": {"nome": "Geladeira R$ 1.500 a R$ 3.000 + Freezer R$ 1.000 a R$ 2.500", "fx": ["REF-01", "REF-02", "REF-03", "FRZ-01", "FRZ-02", "FRZ-03"]}, "R2": {"nome": "Geladeira R$ 3.000 a R$ 4.500 + Freezer R$ 2.500 a R$ 4.000", "fx": ["REF-04", "REF-05", "REF-06", "FRZ-04", "FRZ-05", "FRZ-06"]}, "R3": {"nome": "Geladeira R$ 4.500 a R$ 6.000 + Freezer R$ 4.000 a R$ 5.500", "fx": ["REF-07", "REF-08", "REF-09", "FRZ-07", "FRZ-08", "FRZ-09"]}, "R4": {"nome": "Geladeira R$ 6.000 a R$ 7.800 + Freezer R$ 5.500 a R$ 7.000", "fx": ["REF-10", "REF-11", "REF-12", "FRZ-10", "FRZ-11", "FRZ-12"]}, "R5": {"nome": "Geladeira R$ 7.800 a R$ 10.000 + Freezer R$ 7.000 a R$ 8.500", "fx": ["REF-13", "REF-14", "REF-15", "FRZ-13", "FRZ-14", "FRZ-15"]}, "F1": {"nome": "Fogão R$ 600 a R$ 2.000 + Lavadora R$ 700 a R$ 1.200", "fx": ["FOG-01", "FOG-02", "FOG-03", "LAV-01", "LAV-02", "LAV-03"]}, "F2": {"nome": "Fogão R$ 2.000 a R$ 3.500 + Lavadora R$ 1.200 a R$ 2.500", "fx": ["FOG-04", "FOG-05", "FOG-06", "LAV-04", "LAV-05", "LAV-06"]}, "F3": {"nome": "Fogão R$ 3.500 a R$ 5.000 + Lavadora R$ 2.500 a R$ 4.700", "fx": ["FOG-07", "FOG-08", "FOG-09", "LAV-07", "LAV-08", "LAV-09"]}, "F4": {"nome": "Fogão R$ 5.000 a R$ 6.000 + Lavadora R$ 4.700 a R$ 7.000", "fx": ["FOG-10", "FOG-11", "LAV-10", "LAV-11", "LAV-12"]}, "X1": {"nome": "Freezer R$ 8.500 a R$ 10.000 + Lavadora R$ 7.000 a R$ 8.000", "fx": ["FRZ-16", "FRZ-17", "FRZ-18", "LAV-13"]}, "C1": {"nome": "Celular R$ 900 a R$ 1.700 + Notebook até R$ 1.200", "fx": ["CEL-01", "CEL-02", "CEL-03", "NOT-01", "NOT-02", "NOT-03"]}, "C2": {"nome": "Celular R$ 1.700 a R$ 3.000 + Notebook R$ 1.200 a R$ 2.000", "fx": ["CEL-04", "CEL-05", "CEL-06", "NOT-04", "NOT-05", "NOT-06"]}, "C3": {"nome": "Celular R$ 3.000 a R$ 5.500 + Notebook R$ 2.000 a R$ 4.000", "fx": ["CEL-07", "CEL-08", "CEL-09", "NOT-07", "NOT-08", "NOT-09"]}, "C4": {"nome": "Celular R$ 5.500 a R$ 8.500 + Notebook R$ 4.000 a R$ 7.000", "fx": ["CEL-10", "CEL-11", "CEL-12", "NOT-10", "NOT-11", "NOT-12"]}, "T1": {"nome": "TV R$ 900 a R$ 2.200 + Áudio R$ 1.200 a R$ 3.000", "fx": ["TV-01", "TV-02", "TV-03", "AUD-01", "AUD-02", "AUD-03"]}, "T2": {"nome": "TV R$ 2.200 a R$ 4.200 + Áudio R$ 3.000 a R$ 6.000", "fx": ["TV-04", "TV-05", "TV-06", "AUD-04", "AUD-05", "AUD-06"]}, "T3": {"nome": "TV R$ 4.200 a R$ 6.000 + Áudio R$ 6.000 a R$ 10.000", "fx": ["TV-07", "TV-08", "TV-09", "AUD-07", "AUD-08", "AUD-09"]}, "X2": {"nome": "Celular R$ 8.500 a R$ 12.000 + TV R$ 6.000 a R$ 8.000", "fx": ["CEL-13", "CEL-14", "CEL-15", "TV-10", "TV-11", "TV-12"]}, "P1": {"nome": "Portáteis R$ 100 a R$ 200 + Bicicleta até R$ 600", "fx": ["POR-01", "POR-02", "POR-03", "BIC-01", "BIC-02", "BIC-03"]}, "P2": {"nome": "Portáteis R$ 200 a R$ 450 + Bicicleta R$ 600 a R$ 2.400", "fx": ["POR-04", "POR-05", "POR-06", "BIC-04", "BIC-05", "BIC-06"]}, "P3": {"nome": "Bicicleta R$ 2.400 a R$ 4.000", "fx": ["BIC-07", "BIC-08"]}};
+const AGENDA={"1": [{"cid": "Rondonópolis", "loja": "Magalu", "num": "1132", "conv": [["T1", 0], ["R2", 0], ["F1", 0], ["C3", 0], ["P3", 0]]}, {"cid": "Rondonópolis", "loja": "Casas Bahia", "num": "1311", "conv": [["P1", 0], ["R1", 0], ["F2", 0], ["T2", 0], [null, 3]]}, {"cid": "Rondonópolis", "loja": "Martinello", "num": "1105", "conv": [["R3", 0], ["C1", 0], ["F3", 0], ["X2", 0], [null, 3]]}], "2": [{"cid": "Rondonópolis", "loja": "Casas Bahia", "num": "1311", "conv": [["T1", 0], ["R2", 0], ["F1", 0], ["C3", 0], ["P3", 0]]}, {"cid": "Rondonópolis", "loja": "Martinello", "num": "478", "conv": [["P1", 0], ["R1", 0], ["F2", 0], ["T2", 0], [null, 3]]}, {"cid": "Rondonópolis", "loja": "Martinello", "num": "1030", "conv": [["R4", 0], ["C2", 0], ["X1", 2], ["T3", 0], [null, 3]]}], "3": [{"cid": "Rondonópolis", "loja": "Martinello", "num": "1080", "conv": [["T1", 0], ["R2", 0], ["F1", 0], ["C3", 0], ["P3", 0]]}, {"cid": "Rondonópolis", "loja": "Magalu", "num": "539", "conv": [["P1", 0], ["R1", 0], ["F2", 0], ["T2", 0], [null, 3]]}, {"cid": "Rondonópolis", "loja": "Martinello", "num": "469", "conv": [["R5", 0], ["C4", 0], ["F4", 1], ["P2", 0], [null, 3]]}], "4": [{"cid": "Maringá", "loja": "Magalu", "num": "3409", "conv": [["P2", 0], ["R3", 0], ["C1", 0], ["F3", 0]]}, {"cid": "Maringá", "loja": "Casas Bahia", "num": "3414", "conv": [["R4", 0], ["C2", 0], ["F4", 1], ["T3", 0], [null, 3]]}, {"cid": "Maringá", "loja": "Magalu", "num": "4002", "conv": [["R5", 0], ["C4", 0], ["X1", 2], ["X2", 0], [null, 3]]}], "5": [{"cid": "Maringá", "loja": "Casas Bahia", "num": "3300", "conv": [["P2", 0], ["R3", 0], ["C1", 0], ["F3", 0]]}, {"cid": "Maringá", "loja": "Magalu", "num": "3457", "conv": [["R4", 0], ["C2", 0], ["F4", 1], ["T3", 0], [null, 3]]}, {"cid": "Maringá", "loja": "Casas Bahia", "num": "3414", "conv": [["R5", 0], ["C4", 0], ["X1", 2], ["X2", 0], [null, 3]]}], "6": [{"cid": "Ariquemes", "loja": "Novalar", "num": "2700", "conv": [["R2", 0], ["T1", 0], ["F1", 0], ["C3", 0], ["P3", 0]]}, {"cid": "Ariquemes", "loja": "Novalar", "num": "1891", "conv": [["R4", 0], ["C4", 0], ["T3", 0], [null, 6], [null, 3]]}, {"cid": "Ariquemes", "loja": "Novalar", "num": "1655", "conv": [[null, 6], [null, 6], [null, 6], [null, 6], [null, 3]]}], "7": [{"cid": "Porto Velho", "loja": "Novalar", "num": "2893", "conv": [["P2", 0], ["T2", 0], ["R3", 0], ["C1", 0]]}, {"cid": "Porto Velho", "loja": "Novalar", "num": "1355", "conv": [["F3", 0], ["X2", 0], ["R5", 0], [null, 6], [null, 3]]}, {"cid": "Porto Velho", "loja": "Novalar", "num": "4385", "conv": [[null, 6], [null, 6], [null, 6], [null, 6], [null, 3]]}], "8": [{"cid": "Cacoal", "loja": "Novalar", "num": "2265", "conv": [["P1", 0], ["F2", 0], ["R1", 0], ["C2", 0]]}, {"cid": "Cacoal", "loja": "Novalar", "num": "2233", "conv": [["F4", 1], ["X1", 2], [null, 6], [null, 6], [null, 3]]}, {"cid": "Cacoal", "loja": "Novalar", "num": "2188", "conv": [[null, 6], [null, 6], [null, 6], [null, 6], [null, 3]]}]};
+/* P01–P03 Rondonópolis (Martinello, Magalu, Casas Bahia); P04–P05 Maringá (Magalu, Casas Bahia); P06 Ariquemes, P07 Porto Velho, P08 Cacoal (Novalar) */
 const PLANO={};
-/* 01 e 02 em Rondonópolis (Martinello, Magalu); 03 e 04 em Maringá (Magalu, Casas Bahia); 05 faz a Novalar em Rondônia, uma cidade por dia.
-   Casas Bahia não tem loja em Rondonópolis nem em Rondônia; Magalu não tem em Rondônia. */
-const CIDADE_P={1:'Rondonópolis',2:'Rondonópolis',3:'Maringá',4:'Maringá',5:['Porto Velho','Ariquemes','Cacoal']};
-const cidP=(p,di)=>{const c=CIDADE_P[p];return Array.isArray(c)?c[di]||'':c||''};
-const cidLab=p=>Array.isArray(CIDADE_P[p])?'Rondônia':CIDADE_P[p];
-const N='Novalar',M='Magalu',C='Casas Bahia',T='Martinello';
-PLANO[1]=[[T,M,T],[M,T,M],[T,M,T]];PLANO[2]=[[M,T,M],[T,M,T],[T,M,T]];
-PLANO[3]=[[M,C,M],[C,M,C],[M,C,M]];PLANO[4]=[[C,M,C],[M,C,M],[C,M,C]];
-PLANO[5]=[[N,N,N],[N,N,N],[N,N,N]];
+for(let p=1;p<=NPESQ;p++)PLANO[p]=AGENDA[p].map(d=>d.conv.map(()=>d.loja));
+const cidP=(p,di)=>(AGENDA[p]&&AGENDA[p][di]||{}).cid||'';
+const cidLab=p=>cidP(p,0);
+/* par de produtos de cada categoria: a repescagem fica num par, até 3 faixas de cada produto */
+const PAR={REF:'R',FRZ:'R',FOG:'F',LAV:'F',CEL:'C',NOT:'C',TV:'T',AUD:'T',POR:'P',BIC:'P'};
+const convPlano=(p,dia,n)=>{const d=AGENDA[p][DIAS.indexOf(dia)];return d?d.conv[n-1]:null};
+const convNome=c=>!c?'':c[0]?LISTAS[c[0]].nome:'Repescagem: o par que o site indicar, até '+c[1]+' faixas';
 /* filiais por cidade, dos sites oficiais (lojas.magazineluiza.com.br, martinello.com.br, novalar.com.br) em 14/12; Casas Bahia: falta confirmar */
 const FILIAIS={'Rondonópolis':{
   Magalu:['Centro – Av. Amazonas, 1132','Vila Operária – R. Pres. Castelo Branco, 539'],
+  'Casas Bahia':['Centro – Av. Amazonas, 1311 (confirmar número)'],
   Martinello:['Centro – R. Fernando Corrêa da Costa, 478','Centro – R. Fernando Corrêa da Costa, 1105','Vila Operária – R. Pres. Castelo Branco, 469','Centro – Av. Marechal Rondon, 1030','Centro – Av. Amazonas, 1080']},
  'Maringá':{
   Magalu:['Zona 01 – Av. Brasil, 3409','Centro – Av. Brasil, 3457','Centro – Av. Brasil, 4002','Av. Colombo, 9357 (Catuaí)'],
@@ -380,13 +382,9 @@ const FILIAIS={'Rondonópolis':{
   Novalar:['Matriz – Av. Jamari, 2700 (Áreas Especiais)','Alameda – Alameda do Ipê, 1891 (Setor 01)','Avenida – Av. Tancredo Neves, 1655 (Setor 01)','Galeria – Av. Tancredo Neves, 2307 (Setor 03)','Tancredo – Av. Tancredo Neves, 2197 (Setor 03)']},
  'Cacoal':{
   Novalar:['Cacoal I – Av. Sete de Setembro, 2265 (Centro)','Cacoal II – Av. Porto Velho, 2233 (Centro)','Cacoal III – Av. Porto Velho, 2188 (Centro)']}};
-/* cada visita vai para a filial que o pesquisador ainda não visitou e que tem menos visitas no dia e no total */
+/* a filial de cada pesquisador-dia vem da agenda: todas as conversas do dia na mesma loja */
 const FILPLANO={};
-(()=>{const tot={},dia={},ja={};
-  DIAS.forEach((d,di)=>{for(let p=1;p<=NPESQ;p++)PLANO[p][di].forEach((loja,j)=>{const fs=(FILIAIS[cidP(p,di)]||{})[loja];if(!fs||!fs.length)return;
-    const k=x=>loja+'|'+x;let best=null,bs=null;
-    fs.forEach(f=>{const sc=[(ja[p+'|'+d+'|'+k(f)]||0),(ja[p+'|'+k(f)]||0),(dia[d+'|'+k(f)]||0),(tot[k(f)]||0),fs.indexOf(f)];const menor=()=>{for(let i=0;i<sc.length;i++)if(sc[i]!==bs[i])return sc[i]<bs[i];return false};if(!bs||menor()){best=f;bs=sc}});
-    FILPLANO[p+'|'+d+'|'+(j+1)]=best;ja[p+'|'+d+'|'+k(best)]=(ja[p+'|'+d+'|'+k(best)]||0)+1;ja[p+'|'+k(best)]=(ja[p+'|'+k(best)]||0)+1;dia[d+'|'+k(best)]=(dia[d+'|'+k(best)]||0)+1;tot[k(best)]=(tot[k(best)]||0)+1})})})();
+for(let p=1;p<=NPESQ;p++)AGENDA[p].forEach((d,di)=>{const fs=(FILIAIS[d.cid]||{})[d.loja]||[];const f=fs.find(x=>x.includes(d.num))||'';d.conv.forEach((_,j)=>FILPLANO[p+'|'+DIAS[di]+'|'+(j+1)]=f)});
 const filPlano=(p,dia,n)=>FILPLANO[p+'|'+dia+'|'+n]||'';
 /* produtos vistos no site de cada loja, por faixa (ordem das 119 faixas); Magalu e Casas Bahia: soma dos dois + 10 pontos */
 const CATAL={Martinello:'1,5,2,4,7,0,0,0,0,4,4,0,2,0,2,0,0,0,0,0,0,0,0,2,3,2,3,0,0,0,0,0,0,0,0,2,3,1,1,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,3,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,1,0,4,3,8,8,7,0,0,1,5,2,1,0,0,0,0,0,0,1,1,0,0,2,2,2,4,1,0,0,1,0,0,0,0,1,2,2,1,0,0,0,0,0',Novalar:'0,0,3,6,1,1,0,0,3,1,3,2,4,2,2,3,2,0,0,0,0,0,0,7,8,4,1,0,0,0,0,0,0,0,0,1,1,2,3,4,1,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,6,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,3,5,7,4,5,2,0,0,1,3,2,0,2,0,1,1,0,1,0,0,0,3,1,2,4,3,1,0,3,0,0,1,0,4,0,2,3,0,0,0,0,0'};
@@ -398,12 +396,15 @@ const PE={},QTD={};
 QTD.Martinello=m;QTD.Novalar=n;QTD.Magalu=QTD['Casas Bahia']=m.map((x,i)=>x+n[i]);
     PE.Martinello=pe(m,0);PE.Novalar=pe(n,0);PE.Magalu=pe(m.map((x,i)=>x+n[i]),.1);PE['Casas Bahia']=PE.Magalu})();
 /* o que já se sabe da loja: faixas cotadas, sem produto na loja, tentativas sem resposta e faixas já reservadas em visita aberta */
+/* preço sem comprovante: só falado pelo vendedor ou sem foto; volta para a repescagem */
+const semComp=it=>it.preco>0&&(it.origem==='Vendedor (falado)'||!(it.fotos||[]).length);
 function estadoLoja(loja,ignorar){
-  const cot=new Set(),nao=new Set(),tent={},reserv=new Set();
-  visitas.filter(v=>lojaNome(v)===loja&&v.id!==ignorar).forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);const f=fxDo(it);if(f)cot.add(f.id);
+  const cot=new Set(),nao=new Set(),tent={},reserv=new Set(),semc=new Set();
+  visitas.filter(v=>lojaNome(v)===loja&&v.id!==ignorar).forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);const f=fxDo(it);if(f&&semComp(it))semc.add(f.id);else if(f)cot.add(f.id);
     const a=it.fxAlvo;if(!a)return;
     if(it.res==='naotem')nao.add(a);else if(it.res==='naoinf')tent[a]=(tent[a]||0)+1;else if(!(it.preco>0)&&(v.data||'')>=hoje())reserv.add(a)}));
-  return {cot,nao,tent,reserv};
+  semc.forEach(id=>{if(cot.has(id))semc.delete(id)});
+  return {cot,nao,tent,reserv,semc};
 }
 /* as 8 faixas com mais chance de existir e de render cotação, no máximo 1 por categoria */
 function listaDirigida(loja,ignorar){
@@ -418,6 +419,16 @@ function listaDirigida(loja,ignorar){
   for(const c of cand){if(out.length>=NPROD)break;if(!out.includes(c.f))out.push(c.f)}
   return out;
 }
+/* repescagem de uma conversa: faixas "não informou" e sem comprovante de dias anteriores, num par só, até 3 por produto */
+function repescagem(loja,k,ignorar,base){
+  const pe=PE[loja];if(!pe||!k)return[];const s=estadoLoja(loja,ignorar);
+  const cnt={};(base||[]).forEach(f=>cnt[f.cod]=(cnt[f.cod]||0)+1);let par=base&&base.length?PAR[base[0].cod]:null;
+  const cand=FX.filter(f=>!s.cot.has(f.id)&&!s.nao.has(f.id)&&!s.reserv.has(f.id)&&!(base||[]).includes(f)&&(s.semc.has(f.id)||s.tent[f.id]))
+    .map(f=>({f,sc:(s.tent[f.id]?1:2)+pe[f.id]})).sort((a,b)=>a.sc-b.sc);
+  const out=[];
+  for(const {f} of cand){if(out.length>=k)break;if(par&&PAR[f.cod]!==par)continue;if((cnt[f.cod]||0)>=3)continue;par=PAR[f.cod];cnt[f.cod]=(cnt[f.cod]||0)+1;out.push(f)}
+  return out;
+}
 const fxPorId=id=>FX.find(f=>f.id===id);
 const visPlano=(p,dia,n)=>visitas.find(v=>v.plano&&+v.plano.p===p&&v.plano.dia===dia&&+v.plano.n===n);
 const feitaPlano=v=>v&&(v.itens||[]).length>0&&(v.itens||[]).every(it=>it.preco>0||it.res);
@@ -429,11 +440,11 @@ function painelPlano(){
   let corpo='';
   if(!p)corpo='<p class="mute" style="margin:8px 0 0">Escolha o pesquisador para ver as visitas dele.</p>';
   else if(p==='todos'){
-    corpo=`<div class="scroll" style="margin-top:12px"><table class="rt"><thead><tr><th>Pesquisador</th>${DIAS.map(d=>`<th>${diaTxt(d)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:NPESQ},(_,i)=>i+1).map(q=>`<tr><td>${pNome(q)} · ${cidLab(q)}</td>${DIAS.map((d,di)=>{const f=PLANO[q][di].filter((_,j)=>feitaPlano(visPlano(q,d,j+1))).length;return `<td>${f} de 3</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
+    corpo=`<div class="scroll" style="margin-top:12px"><table class="rt"><thead><tr><th>Pesquisador</th>${DIAS.map(d=>`<th>${diaTxt(d)}</th>`).join('')}</tr></thead><tbody>${Array.from({length:NPESQ},(_,i)=>i+1).map(q=>`<tr><td>${pNome(q)} · ${cidLab(q)}</td>${DIAS.map((d,di)=>{const f=PLANO[q][di].filter((_,j)=>feitaPlano(visPlano(q,d,j+1))).length;return `<td>${f} de ${PLANO[q][di].length}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>`;
   }else{
     const di=DIAS.indexOf(dia);
     corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
-      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>${j+1}ª visita do dia</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
+      return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>Conversa ${j+1}: ${esc(convNome(convPlano(+p,dia,j+1)))}</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
   }
   return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div style="margin-top:12px">${dias}</div>`:''}${corpo}</section>`;
 }
@@ -441,7 +452,7 @@ async function abrirPlano(p,dia,n){
   const v=visPlano(p,dia,n);if(v)return abrir(v.id);
   const loja=PLANO[p][DIAS.indexOf(dia)][n-1];const id=`p${p}-${dia}-${n}`;
   edit={id,_novo:true,loja,lojaOutra:'',cidade:cidP(p,DIAS.indexOf(dia)),filial:filPlano(p,dia,n),vendedor:'',data:dia,hora:agora(),visita:4,pesquisador:pNome(p),plano:{p,dia,n},seguradora:'',outrosSeguros:'',relato:'',checklist:{},fotos:[],
-    itens:listaDirigida(loja,id).map(f=>({...novoItem(f.cod),fxAlvo:f.id}))};
+    itens:(()=>{const c=convPlano(p,dia,n);const ls=c&&c[0]?LISTAS[c[0]].fx.map(fxPorId):[];return [...ls,...repescagem(loja,c?c[1]:0,id,ls)].map(f=>({...novoItem(f.cod),fxAlvo:f.id}))})()};
   dirty=false;renderEditor();scrollTo(0,0);
 }
 
@@ -558,7 +569,7 @@ function renderEditor(){
   V.innerHTML=`<div id="ed">
   <div class="bar"><button type="button" class="ghost" id="voltar">← Visitas</button><span class="sp"></span><span id="edstat" class="mute" role="status"></span><button type="button" class="pri" id="salvar">Salvar</button></div>
   <div id="edmsg"></div>
-  <h2 style="font-size:26px">${e.plano?`${esc(e.loja)} · ${e.plano.n}ª visita de ${diaTxt(e.data)}`:e._novo?'Nova visita':'Visita'}</h2>
+  <h2 style="font-size:26px">${e.plano?`${esc(e.loja)} · conversa ${e.plano.n} de ${diaTxt(e.data)}`:e._novo?'Nova visita':'Visita'}</h2>
   ${e.plano?`<section class="card como"><h2>Como fazer</h2><ol><li>Ache na loja um produto de cada faixa abaixo.</li><li>Pergunte o preço da garantia de 12, 24 e 36 meses.</li><li>Digite os valores e tire foto da etiqueta.</li></ol><p class="mute" style="margin:0">Não achou o produto? Toque em <b>Não tem na loja</b>. O vendedor não disse o valor? Toque em <b>Vendedor não informou</b>. No fim, toque em <b>Salvar</b>.</p></section>`:''}
   <section class="card"><h2>Dados da visita</h2><div class="grid">
     ${e.plano?'':selF('loja','Loja',['',...LOJAS,'Outra'],e.loja)}
@@ -625,7 +636,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – visita ${edit.plano.n}*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
+    const txt=`*${edit.loja} – conversa ${edit.plano.n} (outro vendedor a cada conversa)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\nPeça o orçamento com os 3 prazos e mande a foto: preço sem foto do orçamento volta para a repescagem.\nResponda assim, uma linha por número:\nVendedor: nome de quem atendeu\n1. produto – preço – 12m / 24m / 36m\n2. não tem\nE mande a foto da etiqueta.';
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
