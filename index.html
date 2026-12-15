@@ -377,10 +377,37 @@ function renderRoteiro(){
     <p style="margin:14px 0 0"><b>${esc(d.cid)}</b> · ${lojas.length} lojas, 2 atendimentos em cada</p>
     ${lojas.map((l,i)=>`<p style="margin:14px 0 6px">Loja ${i+1} <span class="chip" style="background:${corLoja(l.loja)}">${esc(l.loja)}</span>${l.fil?' '+esc(l.fil):''}</p>
     <div class="scroll"><table class="rt stack"><thead><tr><th>Atendimento</th><th>Produtos e faixas</th><th>Faixas</th><th>O que procurar</th></tr></thead><tbody>${l.ats.map(a=>`<tr><td>${a.n}</td><td>${esc(a.nome)}</td><td>${a.fs.length?a.fs.length+(a.rep?' + até '+a.rep+' da repescagem':''):'até '+a.rep}</td><td>${esc(a.ex)}</td></tr>`).join('')}</tbody></table></div>`).join('')}
-    <div class="row" style="margin-top:12px;gap:10px"><button type="button" class="pri" id="rcopy">Copiar roteiro do dia para o WhatsApp</button><button type="button" id="rmod">Copiar modelo de resposta</button><span id="rmsg" class="mute" role="status"></span></div></div>`;
+    <div class="row" style="margin-top:12px;gap:10px"><button type="button" class="pri" id="rcopy">Copiar roteiro do dia para o WhatsApp</button><button type="button" id="rmod">Copiar modelo de resposta</button><span id="rmsg" class="mute" role="status"></span></div></div>`+cardTodos(di);
+}
+/* todos os pesquisadores no dia: total de faixas e PDF para imprimir */
+const lojaCurta=(cid,loja,num)=>{const fs=(FILIAIS[cid]||{})[loja]||[];const i=fs.findIndex(x=>x.includes(num));return loja+(fs.length>1&&i>=0?' '+(i+1):'')};
+function todosDia(di){
+  const ps=Array.from({length:NPESQ},(_,i)=>i+1).map(p=>{const r=roteiroDia(p,di);
+    const nf=r.ats.reduce((t,a)=>t+a.fs.length+(a.rep||0),0);return {p,...r,nf,nat:r.ats.length}});
+  const rede={};ps.forEach(x=>x.ats.forEach(a=>rede[a.loja]=(rede[a.loja]||0)+a.fs.length+(a.rep||0)));
+  return {ps,rede,tot:ps.reduce((t,x)=>t+x.nf,0),nat:ps.reduce((t,x)=>t+x.nat,0)};
+}
+function cardTodos(di){
+  const {ps,rede,tot,nat}=todosDia(di);
+  return `<div class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Todos os pesquisadores em ${diaTxt(DIAS[di])}</h3><button type="button" id="rtodos">Imprimir todos os roteiros (PDF)</button></div>
+    <p style="margin:10px 0"><b>${tot} faixas</b> no dia (${tot*3} valores de garantia: +12, +24 e +36 meses) em ${nat} atendimentos. Por rede: ${Object.entries(rede).sort((a,b)=>b[1]-a[1]).map(([k,v])=>esc(k)+' '+v).join(' · ')}.</p>
+    <div class="scroll"><table class="rt stack"><thead><tr><th>Pesquisador</th><th>Cidade</th><th>Lojas, na ordem</th><th>Atendimentos</th><th>Faixas</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${pNome(x.p)}</td><td>${esc(x.d.cid)}</td><td>${x.lojas.map(l=>esc(lojaCurta(x.d.cid,l.loja,l.num))).join(' → ')}</td><td>${x.nat}</td><td>${x.nf}</td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td></td><td><b>${nat}</b></td><td><b>${tot}</b></td></tr></tbody></table></div></div>`;
+}
+function imprimirTodos(di){
+  const {ps,rede,tot,nat}=todosDia(di);const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');const T=x=>'<'+x+'>';
+  const fx=f=>Math.floor(f.de)<1?`${CAT[f.cod].cat} até ${rs(f.ate)}`:`${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`;
+  const corpo=`<h1>Roteiros de ${diaTxt(DIAS[di])} · todos os pesquisadores</h1><p><b>${tot} faixas</b> no dia, cada uma nos 3 prazos (+12, +24 e +36 meses) = ${tot*3} valores de garantia, em ${nat} atendimentos. 9 faixas por loja, em 2 atendimentos com vendedores diferentes.</p>
+  <table><thead><tr><th>Pesquisador</th><th>Cidade</th><th>Lojas, na ordem</th><th class=n>Atend.</th><th class=n>Faixas</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${pNome(x.p)}</td><td>${esc(x.d.cid)}</td><td>${x.lojas.map(l=>esc(lojaCurta(x.d.cid,l.loja,l.num))).join(' → ')}</td><td class=n>${x.nat}</td><td class=n>${x.nf}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan=3>Total</td><td class=n>${nat}</td><td class=n>${tot}</td></tr></tfoot></table>
+  <table style="width:50%"><thead><tr><th>Rede</th><th class=n>Faixas no dia</th></tr></thead><tbody>${Object.entries(rede).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class=n>${v}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class=n>${tot}</td></tr></tfoot></table>
+  ${ps.map(x=>`<section><h2>${pNome(x.p)} · ${esc(x.d.cid)} <span class=m>· ${x.lojas.length} lojas · ${x.nat} atendimentos · ${x.nf} faixas</span></h2>${x.lojas.map((l,i)=>`<h3>Loja ${i+1}: ${esc(lojaCurta(x.d.cid,l.loja,l.num))}${l.fil?' <span class=m>· '+esc(l.fil)+'</span>':''}</h3><div class=ats>${l.ats.map(a=>`<div class=at><b>Atendimento ${a.n}</b> · ${a.fs.length+(a.rep||0)} faixas<div class=m>${esc(a.nome)}</div><ol>${a.fs.map(f=>`<li>${esc(fx(f))}</li>`).join('')}${a.rep&&a.fs.length?`<li class=m>+ até ${a.rep} da repescagem</li>`:''}</ol></div>`).join('')}</div>`).join('')}</section>`).join('')}`;
+  const css='@page{size:A4;margin:14mm 12mm}body{font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;color:#1a1a1a;margin:16px}h1{font-size:18pt;margin:0 0 4px}h2{font-size:13pt;margin:0 0 6px;border-bottom:1.5px solid #333;padding-bottom:3px}h3{font-size:10.5pt;margin:8px 0 4px}.m{color:#666;font-weight:normal}table{border-collapse:collapse;width:100%;margin:6px 0 10px}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}.n{text-align:right}tfoot td{font-weight:bold;border-top:1.5px solid #333}section{break-inside:avoid;margin-top:14px}.ats{display:flex;gap:10px}.at{flex:1;border:1px solid #ddd;border-radius:6px;padding:6px 8px}ol{margin:4px 0 0;padding-left:18px}';
+  const w=window.open('','_blank');if(!w){$('#rmsg').textContent='O navegador bloqueou a janela. Libere pop-ups para este site.';return}
+  w.document.write('<!DOCTYPE html>'+T('html lang="pt-BR"')+T('he'+'ad')+'<meta charset="utf-8">'+T('title')+'Roteiros '+diaTxt(DIAS[di])+T('/title')+T('style')+css+T('/style')+T('/he'+'ad')+T('body')+corpo+T('/body')+T('/html'));
+  w.document.close();w.focus();setTimeout(()=>w.print(),300);
 }
 $('#v-roteiro').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
   if(t.dataset.rd){store.set('ge-rd',t.dataset.rd);return renderRoteiro()}
+  if(t.id==='rtodos')return imprimirTodos(Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao())));
   if(t.id==='rmod'){const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));const txt=textoModelo(p,di);
     const ok=()=>{$('#rmsg').textContent='Modelo copiado. Mande ao pesquisador junto com o roteiro.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie o modelo:',txt));else prompt('Copie o modelo:',txt);return}
