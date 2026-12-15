@@ -359,14 +359,22 @@ function roteiroDia(p,di){
 }
 /* modelo de resposta no WhatsApp: o pesquisador só preenche; o site lê ao colar */
 const modeloResp=fs=>{const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');return 'Vendedor: \n'+fs.map((f,i)=>`(${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)})\n${i+1}. Produto:  | Preço: R$  | 12m: R$  | 24m: R$  | 36m: R$ `).join('\n')+'\nSe não tiver: escreva "não tem" depois do número. Se o vendedor não passar: "não informou".\nDepois mande as fotos: garantia e produto de cada faixa.'};
+const faixaTxt=f=>{const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');return Math.floor(f.de)<1?`${CAT[f.cod].cat} até ${rs(f.ate)}`:`${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`};
+const DEVOLVER='*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, deve refazer a pesquisa.';
+const repLoja=l=>l.ats.reduce((t,a)=>t+(a.rep||0),0);
+/* modelo de resposta no WhatsApp, numerado por loja (1 a 9) como o roteiro; o site lê ao colar */
 function textoModelo(p,di){
   const {d,lojas}=roteiroDia(p,di);
-  return `*RESPOSTA – ${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.cid}*\nCopie o bloco do atendimento, preencha e mande logo depois de sair do vendedor.\n`+lojas.map((l,i)=>`\n*LOJA ${i+1} – ${l.loja}*`+l.ats.map(a=>`\n*Atendimento ${a.n}* – ${l.loja} – ${a.nome}\n`+(a.fs.length?modeloResp(a.fs):'O modelo sai no dia, junto com a lista da repescagem.')).join('\n')).join('\n');
+  return `*RESPOSTA – ${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.cid}*\nCopie o bloco da loja, preencha e mande logo depois de cada atendimento.\n`+lojas.map((l,i)=>{let k=0;
+    const corpo=l.ats.map((a,j)=>a.fs.length?`Vendedor ${j+1}: \n`+a.fs.map(f=>`(${faixaTxt(f)})\n${++k}. Produto:  | Preço: R$  | 12m: R$  | 24m: R$  | 36m: R$ `).join('\n'):'').filter(Boolean).join('\n');
+    const r=repLoja(l);return `\n*LOJA ${i+1} – ${l.loja}*\n`+(corpo||`Repescagem: até ${r} faixas. O modelo sai no dia, junto com a lista.`)+(corpo&&r?`\n+ até ${r} da repescagem: o modelo sai no dia.`:'')}).join('\n')+
+    '\n\nSe não tiver: escreva "não tem" depois do número. Se o vendedor não passar: "não informou".\nDepois mande as fotos: garantia e produto de cada faixa.';
 }
 function textoRoteiro(p,di){
-  const {d,lojas}=roteiroDia(p,di);const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
+  const {d,lojas}=roteiroDia(p,di);
   return `*${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.cid}*\n${lojas.length} lojas hoje, nesta ordem. Em cada loja, 2 atendimentos com vendedores diferentes.\n`+
-    lojas.map((l,i)=>`\n*LOJA ${i+1} – ${l.loja}*${l.fil?'\n'+l.fil:''}`+l.ats.map(a=>`\n*Atendimento ${a.n}:* ${a.nome}\n`+(a.fs.length?a.fs.map((f,k)=>`${k+1}. ${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`).join('\n')+(a.rep?`\n+ até ${a.rep} da repescagem (a lista sai no dia, pelo site)`:''):'A lista sai no dia, pelo site.')).join('\n')).join('\n')+'\n\n*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, a faixa volta para a repescagem.';
+    lojas.map((l,i)=>{let k=0;const ls=l.ats.flatMap(a=>a.fs.map(f=>`${++k}. ${faixaTxt(f)}`));const r=repLoja(l);
+      return `\n*LOJA ${i+1} – ${l.loja}*\n\n`+(ls.length?ls.join('\n')+(r?`\n+ até ${r} da repescagem (a lista sai no dia, pelo site)`:''):`Repescagem: até ${r} faixas (a lista sai no dia, pelo site)`)}).join('\n')+'\n\n'+DEVOLVER;
 }
 function renderRoteiro(){
   const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));
@@ -396,11 +404,11 @@ function cardTodos(di){
 function imprimirTodos(di){
   const {ps,rede,tot,nat}=todosDia(di);const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');const T=x=>'<'+x+'>';
   const fx=f=>Math.floor(f.de)<1?`${CAT[f.cod].cat} até ${rs(f.ate)}`:`${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`;
-  const corpo=`<h1>Roteiros de ${diaTxt(DIAS[di])} · todos os pesquisadores</h1><p><b>${tot} faixas</b> no dia, cada uma nos 3 prazos (+12, +24 e +36 meses) = ${tot*3} valores de garantia, em ${nat} atendimentos. 9 faixas por loja, em 2 atendimentos com vendedores diferentes.</p>
+  const corpo=`<h1>Roteiros de ${diaTxt(DIAS[di])} · todos os pesquisadores</h1><p><b>${tot} faixas</b> no dia, cada uma nos 3 prazos (+12, +24 e +36 meses) = ${tot*3} valores de garantia, em ${nat} atendimentos. 9 faixas por loja, em 2 atendimentos com vendedores diferentes. Sem os 3 valores ou sem a foto, deve refazer a pesquisa.</p>
   <table><thead><tr><th>Pesquisador</th><th>Cidade</th><th>Lojas, na ordem</th><th class=n>Atend.</th><th class=n>Faixas</th></tr></thead><tbody>${ps.map(x=>`<tr><td>${pNome(x.p)}</td><td>${esc(x.d.cid)}</td><td>${x.lojas.map(l=>esc(lojaCurta(x.d.cid,l.loja,l.num))).join(' → ')}</td><td class=n>${x.nat}</td><td class=n>${x.nf}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan=3>Total</td><td class=n>${nat}</td><td class=n>${tot}</td></tr></tfoot></table>
   <table style="width:50%"><thead><tr><th>Rede</th><th class=n>Faixas no dia</th></tr></thead><tbody>${Object.entries(rede).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td class=n>${v}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td class=n>${tot}</td></tr></tfoot></table>
-  ${ps.map(x=>`<section><h2>${pNome(x.p)} · ${esc(x.d.cid)} <span class=m>· ${x.lojas.length} lojas · ${x.nat} atendimentos · ${x.nf} faixas</span></h2>${x.lojas.map((l,i)=>`<h3>Loja ${i+1}: ${esc(lojaCurta(x.d.cid,l.loja,l.num))}${l.fil?' <span class=m>· '+esc(l.fil)+'</span>':''}</h3><div class=ats>${l.ats.map(a=>`<div class=at><b>Atendimento ${a.n}</b> · ${a.fs.length+(a.rep||0)} faixas<div class=m>${esc(a.nome)}</div><ol>${a.fs.map(f=>`<li>${esc(fx(f))}</li>`).join('')}${a.rep&&a.fs.length?`<li class=m>+ até ${a.rep} da repescagem</li>`:''}</ol></div>`).join('')}</div>`).join('')}</section>`).join('')}`;
-  const css='@page{size:A4;margin:14mm 12mm}body{font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;color:#1a1a1a;margin:16px}h1{font-size:18pt;margin:0 0 4px}h2{font-size:13pt;margin:0 0 6px;border-bottom:1.5px solid #333;padding-bottom:3px}h3{font-size:10.5pt;margin:8px 0 4px}.m{color:#666;font-weight:normal}table{border-collapse:collapse;width:100%;margin:6px 0 10px}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}.n{text-align:right}tfoot td{font-weight:bold;border-top:1.5px solid #333}section{break-inside:avoid;margin-top:14px}.ats{display:flex;gap:10px}.at{flex:1;border:1px solid #ddd;border-radius:6px;padding:6px 8px}ol{margin:4px 0 0;padding-left:18px}';
+  ${ps.map(x=>`<section><h2>${pNome(x.p)} · ${esc(x.d.cid)} <span class=m>· ${x.lojas.length} lojas · ${x.nat} atendimentos · ${x.nf} faixas</span></h2>${x.lojas.map((l,i)=>{const fs=l.ats.flatMap(a=>a.fs);const r=repLoja(l);return `<div class=at><h3>Loja ${i+1}: ${esc(lojaCurta(x.d.cid,l.loja,l.num))}${l.fil?' <span class=m>· '+esc(l.fil)+'</span>':''}</h3>${fs.length?`<ol>${fs.map(f=>`<li>${esc(fx(f))}</li>`).join('')}</ol>`:''}${r?`<div class=m>${fs.length?'+ até '+r+' da repescagem':'Repescagem: até '+r+' faixas'} (a lista sai no dia, pelo site)</div>`:''}</div>`}).join('')}</section>`).join('')}`;
+  const css='@page{size:A4;margin:14mm 12mm}body{font-family:Helvetica,Arial,sans-serif;font-size:10.5pt;color:#1a1a1a;margin:16px}h1{font-size:18pt;margin:0 0 4px}h2{font-size:13pt;margin:0 0 6px;border-bottom:1.5px solid #333;padding-bottom:3px}h3{font-size:10.5pt;margin:8px 0 4px}.m{color:#666;font-weight:normal}table{border-collapse:collapse;width:100%;margin:6px 0 10px}th,td{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f2f2f2}.n{text-align:right}tfoot td{font-weight:bold;border-top:1.5px solid #333}section{break-inside:avoid;margin-top:14px}section{columns:3;column-gap:10px}section h2{column-span:all}.at{break-inside:avoid;border:1px solid #ddd;border-radius:6px;padding:6px 8px;margin-bottom:8px}.at h3{margin:0 0 4px}ol{margin:4px 0 0;padding-left:20px}';
   const w=window.open('','_blank');if(!w){$('#rmsg').textContent='O navegador bloqueou a janela. Libere pop-ups para este site.';return}
   w.document.write('<!DOCTYPE html>'+T('html lang="pt-BR"')+T('he'+'ad')+'<meta charset="utf-8">'+T('title')+'Roteiros '+diaTxt(DIAS[di])+T('/title')+T('style')+css+T('/style')+T('/he'+'ad')+T('body')+corpo+T('/body')+T('/html'));
   w.document.close();w.focus();setTimeout(()=>w.print(),300);
@@ -617,9 +625,19 @@ function lerLinha(l){
   if(r.res==null&&r.preco==null&&r.ge12==null&&r.ge24==null&&r.ge36==null&&!r.produto)return null;
   return r;
 }
+/* atendimento na loja: posição (1 ou 2), faixas numeradas antes dele na mesma loja e quantas são dele */
+function posLoja(p,dia,n){const d=AGENDA[p]&&AGENDA[p][DIAS.indexOf(dia)];if(!d||!d.conv[n-1])return null;const c=d.conv[n-1];let pos=1,off=0;
+  for(let j=n-2;j>=0&&d.conv[j][2]===c[2]&&d.conv[j][3]===c[3];j--){pos++;off+=d.conv[j][0]?LISTAS[d.conv[j][0]].fx.length:0}
+  return {pos,off,qtd:c[0]?LISTAS[c[0]].fx.length:0}}
 function preencherResposta(txt){
-  let n=0;const fora=[];
-  txt.split(/\r?\n/).forEach(l=>{const mv=l.match(/^\W*vendedor(?:a)?\s*[:\-–]\s*(.+)$/i);if(mv){edit.vendedor=mv[1].replace(/[*_]/g,'').trim();return}const r=lerLinha(l);if(!r)return;const it=edit.itens[r.n-1];if(!it){fora.push(r.n);return}
+  let n=0;const fora=[];const linhas=txt.split(/\r?\n/);
+  const pl=edit.plano?posLoja(edit.plano.p,edit.plano.dia,edit.plano.n):null;
+  const maxN=Math.max(0,...linhas.map(lerLinha).filter(Boolean).map(r=>r.n));
+  const porLoja=pl&&(maxN>edit.itens.length||linhas.some(l=>/^\W*vendedor(?:a)?\s*\d\s*[:\-–]/i.test(l)));
+  linhas.forEach(l=>{const mv=l.match(/^\W*vendedor(?:a)?\s*(\d)?\s*[:\-–]\s*(.+)$/i);if(mv){if(!porLoja||!mv[1]||+mv[1]===pl.pos)edit.vendedor=mv[2].replace(/[*_]/g,'').trim();return}
+    const r=lerLinha(l);if(!r)return;
+    if(porLoja){const k=r.n-pl.off;if(k<1||k>pl.qtd)return;r.n=k}
+    const it=edit.itens[r.n-1];if(!it){fora.push(r.n);return}
     if(r.produto)it.produto=r.produto;
     if(r.res){it.res=r.res;it.preco=null;it.ge12=it.ge24=it.ge36=null}
     else{it.res='';if(r.preco!=null)it.preco=r.preco;for(const k of ['ge12','ge24','ge36'])if(r[k]!=null)it[k]=r[k]}
@@ -722,7 +740,7 @@ V.addEventListener('click',ev=>{
   if(t.id==='prefill'){const vv=+edit.visita;if(!vv){msg('Escolha a visita 1, 2 ou 3 para criar os itens.');return}const tem=new Set(edit.itens.map(it=>it.alvo));ALVOS.filter(a=>a.v===vv&&!tem.has(a.id)).forEach(a=>edit.itens.push(novoItem(a.cod,a.id)));mudou();renderEditor();return}
   if(t.dataset.rmitem!=null){const i=+t.dataset.rmitem;const it=edit.itens[i];if(it&&(it.produto||it.preco||(it.fotos||[]).length)&&t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Confirmar remoção';return}edit.itens.splice(i,1);mudou();renderEditor();return}
   if(t.id==='copiar'){if(edit._novo||dirty)salvar();const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
-    const txt=`*${edit.loja} – atendimento ${edit.plano.n} (outro vendedor a cada atendimento)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\n\n*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, a faixa volta para a repescagem.\n\n*Responda copiando e preenchendo:*\n'+modeloResp(edit.itens.filter(it=>it.fxAlvo).map(it=>fxPorId(it.fxAlvo)));
+    const txt=`*${edit.loja} – atendimento ${edit.plano.n} (outro vendedor a cada atendimento)*\n${edit.filial?'Loja: '+edit.filial+(edit.cidade?' ('+edit.cidade+')':'')+'\n':''}Pergunte a garantia de 12, 24 e 36 meses:\n`+edit.itens.filter(it=>it.fxAlvo).map((it,i)=>{const f=fxPorId(it.fxAlvo);return `${i+1}. ${CAT[it.cat]?CAT[it.cat].cat:''} de ${rs(f.de)} a ${rs(f.ate)}`}).join('\n')+'\n\n*O que mandar de volta, em cada atendimento:*\n1. *Garantia estendida de 12, 24 e 36 meses* de cada faixa (o mais importante: os 3 valores)\n2. Foto da garantia: orçamento ou tela com os 3 valores\n3. Foto do produto: etiqueta com modelo e preço\n4. Nome do vendedor\nSem os 3 valores ou sem a foto, deve refazer a pesquisa.\n\n*Responda copiando e preenchendo:*\n'+modeloResp(edit.itens.filter(it=>it.fxAlvo).map(it=>fxPorId(it.fxAlvo)));
     const ok=()=>{const m=$('#copmsg');if(m)m.textContent='Copiado. Cole no WhatsApp.'};
     if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie a lista:',txt));else prompt('Copie a lista:',txt);return}
   if(t.id==='preencher'){const ta=$('#f-cola');const txt=ta?ta.value:'';if(!txt.trim()){$('#colmsg').textContent='Cole a resposta no campo acima.';return}
