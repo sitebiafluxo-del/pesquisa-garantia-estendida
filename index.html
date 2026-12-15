@@ -779,6 +779,20 @@ const maisDias=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);ret
 renderRoteiro();
 const O=$('#v-organizador');
 const n0=v=>Math.floor(v).toLocaleString('pt-BR');
+/* regras do plano em vigor (15/12): números tirados da própria agenda */
+function regrasPlano(){
+  const ds=DIAS.map((_,i)=>todosDia(i));const nat=ds.reduce((t,x)=>t+x.nat,0);
+  const rede={};ds.forEach(x=>Object.entries(x.rede).forEach(([k,v])=>rede[k]=(rede[k]||0)+v));
+  return `<details class="card" style="margin:12px 0" open><summary><b>Regras do plano</b> <span class="mute">· 8 pesquisadores, 15 a 17/12</span></summary>
+  <ul style="margin:10px 0 0;padding-left:20px;line-height:1.55">
+    <li><b>9 faixas por loja</b>, em 2 atendimentos com vendedores diferentes: o 1º com 2 produtos do mesmo setor (até 6 faixas), o 2º com 1 produto (até 3 faixas).</li>
+    <li><b>3 lojas por dia</b> em Rondonópolis e Maringá (27 faixas por pesquisador); <b>2 lojas por dia</b> na Novalar (18 faixas). As lojas na ordem do roteiro.</li>
+    <li>Cada faixa nos 3 prazos: <b>+12, +24 e +36 meses</b>. Sem os 3 valores ou sem foto da garantia e do produto, a faixa volta para a repescagem.</li>
+    <li>Por dia: <b>${ds[0].tot} faixas</b> em ${ds[0].nat} atendimentos. Nos 3 dias: ${nat} atendimentos; as 119 faixas em cada rede. Meta: cerca de 249 faixas comprovadas.</li>
+    <li>Casas Bahia de Rondonópolis (1 loja) recebe 2 visitas por dia; em Maringá, as 2 lojas da Casas Bahia recebem 3 por dia: combinar horários separados.</li>
+    <li>Só a Bia e a Poly lançam no site. Os pesquisadores recebem o roteiro e o modelo de resposta pelo WhatsApp (aba Roteiro).</li>
+  </ul></details>`;
+}
 function renderOrganizador(){
   if(!db&&carregou){O.innerHTML=`<div class="msg">Entre com seu e-mail (acima) para ver o organizador.</div>`;return}
   const hj=hoje();
@@ -786,6 +800,7 @@ function renderOrganizador(){
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">Organizador</h2><span id="k-res" class="mute"></span></div>
     <div class="prog" style="height:8px;margin-bottom:10px"><i id="k-bar" style="width:0"></i></div>
     <div id="k-camp" class="kcamp"></div>
+    ${regrasPlano()}
     <form id="k-form" class="kadd"><input id="k-tit" aria-label="Nova tarefa" placeholder="+ Nova tarefa" autocomplete="off"><select id="k-dia" aria-label="Dia"></select></form>
     <div id="k-msg"></div><div id="k-tarefas"></div>
     <details class="card" style="margin-top:28px"><summary><b>Faixas que faltam por loja</b> <span class="mute">· o que a repescagem ainda pode pegar</span></summary>
