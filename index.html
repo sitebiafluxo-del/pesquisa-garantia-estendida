@@ -199,16 +199,15 @@ details.card>summary{gap:10px;flex-wrap:wrap}
   <h2>Roteiro do cliente oculto</h2>
   <div class="card">
     <h3>A história</h3>
-    <p>"Estou me mudando e montando a casa. Quero um orçamento destes itens, com a garantia estendida de 1, 2 e 3 anos." Assim dá para perguntar 10 produtos de uma vez e pedir o orçamento por escrito.</p>
-    <h3>Na loja</h3>
+    <p>"Estou montando a casa e quero comparar. Me passa um orçamento com a garantia estendida de 1, 2 e 3 anos?" Cada atendimento é com um vendedor e tem 2 produtos parecidos (geladeira e freezer, TV e áudio…), até 3 faixas de cada.</p>
+    <h3>No dia</h3>
     <ol>
-      <li>Escolha produto da própria loja (exposto ou do estoque dela). Se disserem que vem de parceiro ou do site, troque.</li>
-      <li>Procure um produto com preço dentro do alvo da visita. Não precisa ser o modelo do exemplo. O site encaixa o preço na faixa da planilha padrão sozinho.</li>
-      <li>Pergunte a garantia de +12, +24 e +36 meses e anote o valor total.</li>
-      <li>O preço na loja física muda: anote de onde veio cada valor (etiqueta, vendedor, orçamento ou tela) e fotografe a etiqueta e o orçamento.</li>
-      <li>Se der: "Se eu levar um modelo um pouco mais caro, a garantia muda?" Anote a faixa que o vendedor disser.</li>
-      <li>Não assine, não pague, não dê cartão. Não grave atendimentos.</li>
-      <li>Lance tudo aqui até 1 hora depois de sair da loja.</li>
+      <li>O pesquisador fica numa loja só o dia todo e faz até 5 atendimentos, cada um com um vendedor diferente.</li>
+      <li>Para cada faixa, um produto da própria loja com preço dentro da faixa. Não precisa ser o modelo do exemplo.</li>
+      <li>Pedir a garantia de +12, +24 e +36 meses e um orçamento só com tudo. Fotografar o orçamento ainda na loja.</li>
+      <li>Preço sem foto do orçamento, ou só falado, volta para a repescagem.</li>
+      <li>Não assinar, não pagar, não dar cartão. Não gravar atendimentos.</li>
+      <li>Mandar a resposta e as fotos no WhatsApp logo depois de cada atendimento.</li>
     </ol>
   </div>
   <div id="listas"></div>
@@ -331,7 +330,35 @@ const V=$('#v-coleta');
 
 /* ---------- roteiro ---------- */
 const nFx=a=>a.fx.length===1?'faixa '+a.fx[0].n:'faixas '+a.fx[0].n+' a '+a.fx[a.fx.length-1].n;
-$('#listas').innerHTML=[1,2,3].map(v=>`<div class="card"><h3>${VISITA[v]}</h3><div class="scroll"><table class="rt stack"><thead><tr><th>Categoria</th><th>Preço do produto</th><th>Faixas do padrão</th><th>O que procurar</th></tr></thead><tbody>${ALVOS.filter(a=>a.v===v).map(a=>`<tr><td>${a.cat}</td><td>${brl(a.de)} a ${brl(a.ate)}</td><td>${nFx(a)}</td><td>${esc(a.o)}</td></tr>`).join('')}</tbody></table></div></div>`).join('')
+function roteiroDia(p,di){
+  const d=AGENDA[p][di];const fil=filPlano(p,DIAS[di],1);
+  const ex=f=>{const a=ALVOS.find(a=>a.cod===f.cod&&a.fx.includes(f));return a?a.o:''};
+  const ats=d.conv.map((c,j)=>{const dia=DIAS[di];
+    if(c[0]){const fs=LISTAS[c[0]].fx.map(fxPorId);return {n:j+1,nome:LISTAS[c[0]].nome,fs,ex:[...new Set(fs.map(ex))].join(' · '),rep:c[1]}}
+    return {n:j+1,nome:'Repescagem (até '+c[1]+' faixas)',fs:[],ex:'O site escolhe na hora, entre as faixas que ficaram sem preço ou sem comprovante nessa rede: um par de produtos, até 3 faixas de cada.',rep:c[1]}});
+  return {d,fil,ats};
+}
+function textoRoteiro(p,di){
+  const {d,fil,ats}=roteiroDia(p,di);const rs=v=>'R$ '+Math.floor(v).toLocaleString('pt-BR');
+  return `*${pNome(p)} – ${diaTxt(DIAS[di])} – ${d.loja}*\n${fil?'Loja: '+fil+' ('+d.cid+')':d.cid}\nO dia todo nesta loja. Cada atendimento com um vendedor diferente. Peça a garantia de 12, 24 e 36 meses e mande a foto do orçamento.\n`+
+    ats.map(a=>`\n*Atendimento ${a.n}:* ${a.nome}\n`+(a.fs.length?a.fs.map((f,i)=>`${i+1}. ${CAT[f.cod].cat} de ${rs(f.de)} a ${rs(f.ate)}`).join('\n'):'A lista sai no dia, pelo site.')).join('\n');
+}
+function renderRoteiro(){
+  const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));
+  const {d,fil,ats}=roteiroDia(p,di);
+  $('#listas').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;gap:10px;flex-wrap:wrap"><h3 style="margin:0">Roteiro do dia</h3>
+    <label for="rp" style="flex-direction:row;align-items:center;gap:8px;display:flex">Pesquisador<select id="rp" style="width:auto">${Array.from({length:NPESQ},(_,i)=>`<option value="${i+1}"${i+1===p?' selected':''}>${pNome(i+1)} · ${cidLab(i+1)}</option>`).join('')}</select></label></div>
+    <div class="seg" role="group" aria-label="Dia" style="margin-top:12px">${DIAS.map((x,i)=>`<button type="button" data-rd="${x}" aria-pressed="${i===di}">${diaTxt(x)}</button>`).join('')}</div>
+    <p style="margin:14px 0 6px"><span class="chip" style="background:${corLoja(d.loja)}">${esc(d.loja)}</span> <b>${esc(d.cid)}</b>${fil?' · '+esc(fil):''}</p>
+    <div class="scroll"><table class="rt stack"><thead><tr><th>Atendimento</th><th>Produtos e faixas</th><th>Faixas</th><th>O que procurar</th></tr></thead><tbody>${ats.map(a=>`<tr><td>${a.n}</td><td>${esc(a.nome)}</td><td>${a.fs.length?a.fs.length+(a.rep?' + até '+a.rep+' da repescagem':''):'até '+a.rep}</td><td>${esc(a.ex)}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row" style="margin-top:12px;gap:10px"><button type="button" class="pri" id="rcopy">Copiar roteiro do dia para o WhatsApp</button><span id="rmsg" class="mute" role="status"></span></div></div>`;
+}
+$('#v-roteiro').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;
+  if(t.dataset.rd){store.set('ge-rd',t.dataset.rd);return renderRoteiro()}
+  if(t.id==='rcopy'){const p=+(store.get('ge-rp')||1),di=Math.max(0,DIAS.indexOf(store.get('ge-rd')||diaPadrao()));const txt=textoRoteiro(p,di);
+    const ok=()=>{$('#rmsg').textContent='Copiado. Cole no WhatsApp do pesquisador.'};
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,()=>prompt('Copie o roteiro:',txt));else prompt('Copie o roteiro:',txt)}});
+$('#v-roteiro').addEventListener('change',ev=>{if(ev.target.id==='rp'){store.set('ge-rp',ev.target.value);renderRoteiro()}});
  +`<details class="card"><summary>As ${FX.length} faixas da planilha padrão</summary><p class="mute">Cada preço lançado cai sozinho numa destas faixas. É nelas que o relatório e a planilha baixada mostram o valor da garantia.</p><div class="scroll"><table class="rt stack"><thead><tr><th>Categoria</th><th>Faixa</th><th>De</th><th>Até</th></tr></thead><tbody>${FX.map(f=>`<tr><td>${f.cat}</td><td>${f.n}</td><td>${brl(f.de)}</td><td>${brl(f.ate)}</td></tr>`).join('')}</tbody></table></div></details>`;
 
 /* ---------- rotas ---------- */
@@ -446,7 +473,7 @@ function painelPlano(){
     corpo=`<div class="vlist" style="margin-top:12px">${PLANO[+p][di].map((loja,j)=>{const v=visPlano(+p,dia,j+1);const its=v?v.itens||[]:[];const ok=its.filter(it=>it.preco>0||it.res).length;
       return `<button class="vc" data-plano="${p}|${dia}|${j+1}"><span><span class="chip" style="background:${corLoja(loja)}">${esc(loja)}</span></span><b>Atendimento ${j+1}: ${esc(convNome(convPlano(+p,dia,j+1)))}</b>${(v&&v.filial)||filPlano(+p,dia,j+1)?`<span class="meta">${esc((v&&v.filial)||filPlano(+p,dia,j+1))}</span>`:''}<span class="meta">${!v?'Toque para começar':feitaPlano(v)?'Pronta ✓':ok?ok+' de '+its.length+' faixas respondidas':'Lista enviada · esperando as respostas'}</span><span class="prog"><i style="width:${its.length?Math.round(ok/its.length*100):0}%"></i></span></button>`}).join('')}</div>`;
   }
-  return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div style="margin-top:12px">${dias}</div>`:''}${corpo}</section>`;
+  return `<section class="card"><div class="row" style="justify-content:space-between;gap:10px"><h2 style="margin:0">Minhas visitas</h2>${sel}</div>${p?`<div class="row" style="margin-top:12px;gap:10px">${dias}${p!=='todos'?`<button type="button" class="pri" data-roteiro="${p}|${dia}">Roteiro do dia</button>`:''}</div>`:''}${corpo}</section>`;
 }
 async function abrirPlano(p,dia,n){
   const v=visPlano(p,dia,n);if(v)return abrir(v.id);
@@ -479,6 +506,7 @@ V.addEventListener('click',ev=>{
   const t=ev.target.closest('button,[data-abrir]'); if(!t)return;
   if(t.id==='nova')return abrir(null);
   if(t.dataset.abrir)return abrir(t.dataset.abrir);
+  if(t.dataset.roteiro){const [p,dia]=t.dataset.roteiro.split('|');store.set('ge-rp',p);store.set('ge-rd',dia);renderRoteiro();location.hash='#roteiro';return}
   if(t.dataset.plano){const [p,dia,n]=t.dataset.plano.split('|');return abrirPlano(+p,dia,+n)}
   if(t.dataset.pdia&&!edit){store.set('ge-pdia',t.dataset.pdia);return renderLista()}
   if(t.id==='rasc-abrir'){edit=store.get('ge-rascunho');edit.itens=(edit.itens||[]).map(normIt);dirty=true;return renderEditor()}
@@ -690,6 +718,7 @@ let tarefas=[],carregouT=false,erroT=false;
 const SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
 const diaTxt=d=>d&&/^\d{4}-\d{2}-\d{2}$/.test(d)?SEM[new Date(d+'T12:00').getDay()]+' '+d.slice(8,10)+'/'+d.slice(5,7):'Sem data';
 const maisDias=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+renderRoteiro();
 const O=$('#v-organizador');
 const n0=v=>Math.floor(v).toLocaleString('pt-BR');
 function renderOrganizador(){
