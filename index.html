@@ -905,6 +905,10 @@ const catFx=it=>{const c=CAT[it.cat],f=fxDo(it);return `${esc(c?c.cat:'—')}<sm
 /* ---------- tabela padrão: 119 faixas × +12/+24/+36 ----------
    valor = média das cotações da loja na faixa; sem cotação e com estimativa ligada:
    meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação) */
+/* links das fotos de uma cotação; sem foto no produto, usa as fotos gerais da visita (marcadas no texto) */
+function linksFotos(v,it){const U=window.FOTO_URL;if(!U)return [];const u=id=>U+encodeURIComponent(id);
+  const a=(it.fotos||[]).map(id=>({v:u(id),url:u(id)}));
+  return a.length?a:(v.fotos||[]).map(id=>({v:'Foto da visita: '+u(id),url:u(id)}))}
 function tabela(vs,loja,estimar){
   const cl=cotacoes(vs).filter(c=>lojaNome(c.v)===loja&&c.f);
   const pAll={},pCat={};
@@ -912,7 +916,7 @@ function tabela(vs,loja,estimar){
   for(const cod in CAT){const cc=cl.filter(c=>c.f.cod===cod);pCat[cod]={};for(const [k] of GE)pCat[cod][k]=avg(cc.map(c=>pct(c.it,k)))}
   return FX.map(f=>{
     const cs=cl.filter(c=>c.f.id===f.id);
-    const r={f,n:cs.length,nl:cs.length?1:0,ult:cs.map(c=>c.v.data).filter(Boolean).sort().pop()||''};
+    const r={f,n:cs.length,nl:cs.length?1:0,ult:cs.map(c=>c.v.data).filter(Boolean).sort().pop()||'',links:cs.flatMap(c=>linksFotos(c.v,c.it))};
     for(const [k] of GE){const vals=cs.map(c=>c.it[k]).filter(x=>x>0);
       if(vals.length)r[k]={v:Math.round(avg(vals)*100)/100,est:''};
       else if(estimar){const p=pCat[f.cod][k];const q=p!=null?p:pAll[k];if(q!=null)r[k]={v:Math.round((f.de+f.ate)/2*q*100)/100,est:p!=null?'categoria':'loja'}}}
@@ -921,7 +925,7 @@ function tabela(vs,loja,estimar){
 }
 /* mercado = média das lojas que cotaram a faixa; sem nenhuma, média das estimativas */
 function mercado(tabs){
-  return FX.map((f,i)=>{const rs=tabs.map(t=>t.rows[i]);const r={f,n:rs.reduce((s,x)=>s+x.n,0),nl:rs.filter(x=>x.n>0).length,ult:rs.map(x=>x.ult).filter(Boolean).sort().pop()||''};
+  return FX.map((f,i)=>{const rs=tabs.map(t=>t.rows[i]);const r={f,n:rs.reduce((s,x)=>s+x.n,0),nl:rs.filter(x=>x.n>0).length,ult:rs.map(x=>x.ult).filter(Boolean).sort().pop()||'',links:rs.flatMap(x=>x.links||[])};
     for(const [k] of GE){const col=rs.map(x=>x[k]).filter(Boolean);const real=col.filter(x=>!x.est);
       if(real.length)r[k]={v:Math.round(avg(real.map(x=>x.v))*100)/100,est:''};else if(col.length)r[k]={v:Math.round(avg(col.map(x=>x.v))*100)/100,est:'lojas'}}
     return r});
@@ -1063,16 +1067,16 @@ $('#r-est').addEventListener('change',renderRelatorio);
 
 /* ---------- exportar ---------- */
 /* colunas das cotações: [título, tipo] — t texto, r R$, p %, i inteiro, d data */
-const COLS=[['Loja','t'],['Cidade','t'],['Filial','t'],['Data','d'],['Hora','t'],['Visita','t'],['Categoria','t'],['Categoria na planilha padrão','t'],['Faixa do padrão (nº)','i'],['Faixa de (R$)','r'],['Faixa até (R$)','r'],['Nível da visita','t'],['Produto','t'],['Preço do produto (R$)','r'],['Origem do preço','t'],['Preço no site (R$)','r'],['Garantia +12 (R$)','r'],['Garantia +24 (R$)','r'],['Garantia +36 (R$)','r'],['% +12','p'],['% +24','p'],['% +36','p'],['Vale de (R$)','r'],['Vale até (R$)','r'],['Seguradora','t'],['Observação','t'],['Fotos','i']];
+const COLS=[['Loja','t'],['Cidade','t'],['Filial','t'],['Data','d'],['Hora','t'],['Visita','t'],['Categoria','t'],['Categoria na planilha padrão','t'],['Faixa do padrão (nº)','i'],['Faixa de (R$)','r'],['Faixa até (R$)','r'],['Nível da visita','t'],['Produto','t'],['Preço do produto (R$)','r'],['Origem do preço','t'],['Preço no site (R$)','r'],['Garantia +12 (R$)','r'],['Garantia +24 (R$)','r'],['Garantia +36 (R$)','r'],['% +12','p'],['% +24','p'],['% +36','p'],['Vale de (R$)','r'],['Vale até (R$)','r'],['Seguradora','t'],['Observação','t'],['Fotos','i'],['Link das fotos','l']];
 function linhas(vs){
   const rows=[];
   vs.forEach(v=>(v.itens||[]).forEach(it=>{normIt(it);if(!it.produto&&!(it.preco>0))return;const c=CAT[it.cat],f=fxDo(it),a=alvoDo(it);
-    rows.push([lojaNome(v),v.cidade,v.filial,v.data,v.hora,VISITA[v.visita]??'',c?c.cat:'',c?c.orig:'',f?f.n:f===false?'Fora do padrão':'',f?f.de:null,f?f.ate:null,a?NIV[a.n]:'',it.produto,it.preco,it.origem,it.precoSite,it.ge12,it.ge24,it.ge36,pct(it,'ge12'),pct(it,'ge24'),pct(it,'ge36'),it.valeDe,it.valeAte,v.seguradora,it.obs,(it.fotos||[]).length])}));
+    rows.push([lojaNome(v),v.cidade,v.filial,v.data,v.hora,VISITA[v.visita]??'',c?c.cat:'',c?c.orig:'',f?f.n:f===false?'Fora do padrão':'',f?f.de:null,f?f.ate:null,a?NIV[a.n]:'',it.produto,it.preco,it.origem,it.precoSite,it.ge12,it.ge24,it.ge36,pct(it,'ge12'),pct(it,'ge24'),pct(it,'ge36'),it.valeDe,it.valeAte,v.seguradora,it.obs,(it.fotos||[]).length,linksFotos(v,it)])}));
   const ord=r=>(LOJAS.indexOf(r[0])+1||99);
   return rows.sort((a,b)=>ord(a)-ord(b)||String(a[3]||'').localeCompare(String(b[3]||'')));
 }
 function csv(){
-  const cell=(x,t)=>{if(x==null||x==='')return'';if(t==='d')return dBR(x);if(typeof x==='number')return String(Math.round(x*10000)/10000).replace('.',',');let s=String(x);if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cell=(x,t)=>{if(x==null||x==='')return'';if(t==='d')return dBR(x);if(t==='l')x=x.map(l=>l.v).join(' ');if(typeof x==='number')return String(Math.round(x*10000)/10000).replace('.',',');let s=String(x);if(/^[=+\-@]/.test(s))s="'"+s;return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   return '﻿'+[COLS.map(c=>cell(c[0],'t')),...linhas(filtrar()).map(r=>r.map((x,j)=>cell(x,COLS[j][1])))].map(r=>r.join(';')).join('\r\n');
 }
 
@@ -1099,14 +1103,14 @@ function zip(files){
 const xe=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const colL=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const serial=s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s)?(Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10))-Date.UTC(1899,11,30))/864e5:null;
-/* estilos: 1 cabeçalho, 2 categoria, 3 R$, 4 R$ estimado, 5 texto, 6 texto estimado, 7 título, 8 inteiro, 9 %, 10 cabeçalho escuro, 11 nota, 12 data */
+/* estilos: 1 cabeçalho, 2 categoria, 3 R$, 4 R$ estimado, 5 texto, 6 texto estimado, 7 título, 8 inteiro, 9 %, 10 cabeçalho escuro, 11 nota, 12 data, 13 link */
 const XS='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const STYLES=XS+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
  +'<numFmts count="3"><numFmt numFmtId="164" formatCode="_-&quot;R$&quot;\\ * #,##0.00_-;\\-&quot;R$&quot;\\ * #,##0.00_-;_-&quot;R$&quot;\\ * &quot;-&quot;??_-;_-@_-"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'
- +'<fonts count="5"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="11"/><color rgb="FF7F7F7F"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font></fonts>'
+ +'<fonts count="6"><font><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font><font><i/><sz val="11"/><color rgb="FF7F7F7F"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/><family val="2"/></font></fonts>'
  +'<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD9E1F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1C2B4A"/><bgColor indexed="64"/></patternFill></fill></fills>'
  +'<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>'
- +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13">'
+ +'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="14">'
  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
  +'<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
  +'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
@@ -1120,6 +1124,7 @@ const STYLES=XS+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadshee
  +'<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
  +'<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
  +'<xf numFmtId="166" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>'
+ +'<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/>'
  +'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 /* textos vão para xl/sharedStrings.xml (texto inline não aparece na pré-visualização do Mac) */
 let SST=null;
@@ -1133,11 +1138,14 @@ function wsXML(cells,merges,widths,frz){
     return `<c r="${ref}"${s} t="s"><v>${si(x.v)}</v></c>`}).join('')}</row>`).join('');
   const rs=[...byR.keys()],cs=[...cells.keys()].map(k=>+k.split(',')[1]);
   const dim=rs.length?`${colL(Math.min(...cs))}${Math.min(...rs)}:${colL(Math.max(...cs))}${Math.max(...rs)}`:'A1';
-  return XS+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="${dim}"/>`
+  const lk=[...cells].filter(([,x])=>x.url).map(([k,x])=>{const [r,c]=k.split(',').map(Number);return {ref:colL(c)+r,url:x.url}});
+  const xml=XS+`<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><dimension ref="${dim}"/>`
    +`<sheetViews><sheetView workbookViewId="0">${frz?`<pane ySplit="${frz-1}" topLeftCell="A${frz}" activePane="bottomLeft" state="frozen"/>`:''}</sheetView></sheetViews>`
    +`<sheetFormatPr baseColWidth="8" defaultRowHeight="15"/><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows}</sheetData>`
    +(merges.length?`<mergeCells count="${merges.length}">${merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
+   +(lk.length?`<hyperlinks>${lk.map((l,i)=>`<hyperlink ref="${l.ref}" r:id="rId${i+1}"/>`).join('')}</hyperlinks>`:'')
    +`<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/></worksheet>`;
+  return {xml,rels:lk.length?XS+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${lk.map((l,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(l.url)}" TargetMode="External"/>`).join('')}</Relationships>`:''};
 }
 /* mesma posição de células da aba MidiaExpress: categoria em B, De/Até em C/D, +12/+24/+36 em E/F/G, linhas 4 a 122 */
 function padraoXML(titulo,rows,isMerc,per){
@@ -1148,27 +1156,34 @@ function padraoXML(titulo,rows,isMerc,per){
   set(2,2,'Valor de Venda do Produto',1);set(2,3,'',1);merges.push('C2:D2');
   set(2,4,'Valor do Seguro GARANTIA ESTENDIDA',1);set(2,5,'',1);set(2,6,'',1);merges.push('E2:G2');
   ['De','Até','+12 meses','+24 meses','+36 meses'].forEach((t,j)=>set(3,2+j,t,1));
-  set(2,8,'Controle da pesquisa',1);set(2,9,'',1);set(2,10,'',1);merges.push('I2:K2');
+  set(2,8,'Controle da pesquisa',1);set(2,9,'',1);set(2,10,'',1);
+  const nL=Math.max(1,...rows.map(r=>(r.links||[]).length));
+  for(let j=0;j<nL;j++){set(2,11+j,'',1);set(3,11+j,j?'Link da foto '+(j+1):'Link das fotos',1)}
+  merges.push(`I2:${colL(10+nL)}2`);
   ['Fonte','Cotações','Última cotação'].forEach((t,j)=>set(3,8+j,t,1));
   PADRAO.forEach(([cod,,orig])=>{const fs=CAT[cod].fx;const a=fs[0].lin,b=fs[fs.length-1].lin;set(a,1,orig,2);for(let r=a+1;r<=b;r++)set(r,1,'',2);merges.push(`B${a}:B${b}`)});
   rows.forEach(r=>{const L=r.f.lin;set(L,2,r.f.de,3);set(L,3,r.f.ate,3);
     GE.forEach(([k],j)=>{const x=r[k];set(L,4+j,x?x.v:null,x&&x.est?4:3)});
-    const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Estimado')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12)});
+    const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Estimado')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12);
+    for(let j=0;j<nL;j++){const l=(r.links||[])[j];cells.set(L+','+(11+j),l?{...l,s:13}:{v:null,s:5})}});
   const nota=isMerc?['Valor = média das lojas que cotaram a faixa. Itálico cinza = nenhuma loja cotou a faixa; média das estimativas das lojas.']
    :['Valor = média das cotações da loja física na faixa (pesquisa de cliente oculto).','Itálico cinza = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).'];
   nota.concat(['Faixas iguais às da planilha "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress (mesmas células: B4:G122).']).forEach((t,j)=>set(124+j,1,t,11));
-  return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15],4);
+  return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15,...Array(nL).fill(45)],4);
 }
 function cotXML(vs){
   const cells=new Map();const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
   COLS.forEach(([t],j)=>set(1,j,t,10));
-  linhas(vs).forEach((row,i)=>row.forEach((x,j)=>{const t=COLS[j][1];
-    if(t==='d')set(i+2,j,serial(x),12);
+  const ls=linhas(vs),nL=Math.max(1,...ls.map(r=>r[COLS.length-1].length));
+  for(let j=1;j<nL;j++)set(1,COLS.length-1+j,'Link da foto '+(j+1),10);
+  ls.forEach((row,i)=>row.forEach((x,j)=>{const t=COLS[j][1];
+    if(t==='l')for(let n=0;n<nL;n++)cells.set((i+2)+','+(j+n),x[n]?{...x[n],s:13}:{v:null,s:5});
+    else if(t==='d')set(i+2,j,serial(x),12);
     else if(t==='r')set(i+2,j,typeof x==='number'?x:null,3);
     else if(t==='p')set(i+2,j,typeof x==='number'?Math.round(x*10000)/10000:null,9);
     else if(t==='i')set(i+2,j,x===''?null:x,typeof x==='number'?8:5);
     else set(i+2,j,x==null?'':String(x),5)}));
-  return wsXML(cells,[],COLS.map(([t,ty])=>ty==='t'?(t==='Produto'||t==='Observação'||t==='Categoria na planilha padrão'?34:16):ty==='d'?12:ty==='p'?9:14),2);
+  return wsXML(cells,[],COLS.concat(Array(nL-1).fill(['','l'])).map(([t,ty])=>ty==='l'?45:ty==='t'?(t==='Produto'||t==='Observação'||t==='Categoria na planilha padrão'?34:16):ty==='d'?12:ty==='p'?9:14),2);
 }
 function planilha(vs,est){
   const {tabs,merc}=tabelas(vs,est);const per=periodo(vs.map(v=>v.data));
@@ -1176,9 +1191,9 @@ function planilha(vs,est){
   const usados=new Set();
   const nomeAba=s=>{let n=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'Loja';let b=n,i=2;while(usados.has(n.toLowerCase()))n=b.slice(0,28)+' '+(i++);usados.add(n.toLowerCase());return n};
   const abas=[];
-  if(merc)abas.push({nome:nomeAba('Mercado'),xml:padraoXML('Mercado (média das lojas)',merc,true,per)});
-  tabs.forEach(t=>abas.push({nome:nomeAba(t.loja),xml:padraoXML(t.loja,t.rows,false,per)}));
-  abas.push({nome:nomeAba('Cotações'),xml:cotXML(vs)});
+  if(merc)abas.push({nome:nomeAba('Mercado'),...padraoXML('Mercado (média das lojas)',merc,true,per)});
+  tabs.forEach(t=>abas.push({nome:nomeAba(t.loja),...padraoXML(t.loja,t.rows,false,per)}));
+  abas.push({nome:nomeAba('Cotações'),...cotXML(vs)});
   const ns='http://schemas.openxmlformats.org/';
   const sst=XS+`<sst xmlns="${ns}spreadsheetml/2006/main" count="${SST.n}" uniqueCount="${SST.l.length}">${SST.l.map(s=>`<si><t xml:space="preserve">${xe(s)}</t></si>`).join('')}</sst>`;
   return zip([
@@ -1188,7 +1203,8 @@ function planilha(vs,est){
     {name:'xl/_rels/workbook.xml.rels',data:XS+`<Relationships xmlns="${ns}package/2006/relationships">${abas.map((a,i)=>`<Relationship Id="rId${i+1}" Type="${ns}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${abas.length+1}" Type="${ns}officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId${abas.length+2}" Type="${ns}officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`},
     {name:'xl/styles.xml',data:STYLES},
     {name:'xl/sharedStrings.xml',data:sst},
-    ...abas.map((a,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:a.xml}))
+    ...abas.map((a,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:a.xml})),
+    ...abas.flatMap((a,i)=>a.rels?[{name:`xl/worksheets/_rels/sheet${i+1}.xml.rels`,data:a.rels}]:[])
   ]);
 }
 const rmsg=(t,err)=>{$('#r-msg').innerHTML=t?`<div class="msg${err?' err':''}">${esc(t)}</div>`:''};
