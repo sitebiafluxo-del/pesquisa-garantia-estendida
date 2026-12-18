@@ -1165,11 +1165,11 @@ function padraoXML(titulo,rows,isMerc,per){
   rows.forEach(r=>{const L=r.f.lin;set(L,2,r.f.de,3);set(L,3,r.f.ate,3);
     GE.forEach(([k],j)=>{const x=r[k];set(L,4+j,x?x.v:null,x&&x.est?4:3)});
     const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Estimado')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12);
-    for(let j=0;j<nL;j++){const l=(r.links||[])[j];cells.set(L+','+(11+j),l?{...l,s:13}:{v:null,s:5})}});
+    for(let j=0;j<nL;j++){const l=(r.links||[])[j];cells.set(L+','+(11+j),l?{v:'Link',url:l.url,s:13}:{v:null,s:5})}});
   const nota=isMerc?['Valor = média das lojas que cotaram a faixa. Itálico cinza = nenhuma loja cotou a faixa; média das estimativas das lojas.']
    :['Valor = média das cotações da loja física na faixa (pesquisa de cliente oculto).','Itálico cinza = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).'];
   nota.concat(['Faixas iguais às da planilha "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress (mesmas células: B4:G122).']).forEach((t,j)=>set(124+j,1,t,11));
-  return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15,...Array(nL).fill(45)],4);
+  return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15,...Array(nL).fill(16)],4);
 }
 function cotXML(vs){
   const cells=new Map();const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
@@ -1177,25 +1177,25 @@ function cotXML(vs){
   const ls=linhas(vs),nL=Math.max(1,...ls.map(r=>r[COLS.length-1].length));
   for(let j=1;j<nL;j++)set(1,COLS.length-1+j,'Link da foto '+(j+1),10);
   ls.forEach((row,i)=>row.forEach((x,j)=>{const t=COLS[j][1];
-    if(t==='l')for(let n=0;n<nL;n++)cells.set((i+2)+','+(j+n),x[n]?{...x[n],s:13}:{v:null,s:5});
+    if(t==='l')for(let n=0;n<nL;n++)cells.set((i+2)+','+(j+n),x[n]?{v:'Link',url:x[n].url,s:13}:{v:null,s:5});
     else if(t==='d')set(i+2,j,serial(x),12);
     else if(t==='r')set(i+2,j,typeof x==='number'?x:null,3);
     else if(t==='p')set(i+2,j,typeof x==='number'?Math.round(x*10000)/10000:null,9);
     else if(t==='i')set(i+2,j,x===''?null:x,typeof x==='number'?8:5);
     else set(i+2,j,x==null?'':String(x),5)}));
-  return wsXML(cells,[],COLS.concat(Array(nL-1).fill(['','l'])).map(([t,ty])=>ty==='l'?45:ty==='t'?(t==='Produto'||t==='Observação'||t==='Categoria na planilha padrão'?34:16):ty==='d'?12:ty==='p'?9:14),2);
+  return wsXML(cells,[],COLS.concat(Array(nL-1).fill(['','l'])).map(([t,ty])=>ty==='l'?16:ty==='t'?(t==='Produto'||t==='Observação'||t==='Categoria na planilha padrão'?34:16):ty==='d'?12:ty==='p'?9:14),2);
 }
 /* aba Comprovantes: todas as fotos, uma por linha (as dos produtos e as gerais da visita) */
 function compXML(vs){
   const U=window.FOTO_URL,cells=new Map();const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
-  const H=[['Loja',16],['Cidade',16],['Filial',20],['Data',12],['Categoria',16],['Produto',36],['Preço do produto (R$)',16],['Garantia +12 (R$)',14],['Garantia +24 (R$)',14],['Garantia +36 (R$)',14],['Tipo de foto',18],['Link do comprovante',110]];
+  const H=[['Loja',16],['Cidade',16],['Filial',20],['Data',12],['Categoria',16],['Produto',36],['Preço do produto (R$)',16],['Garantia +12 (R$)',14],['Garantia +24 (R$)',14],['Garantia +36 (R$)',14],['Tipo de foto',18],['Link do comprovante',22]];
   H.forEach(([h],j)=>set(1,j,h,10));
   const ord=v=>LOJAS.indexOf(lojaNome(v))+1||99;let L=1;
   const linha=(v,it,id)=>{L++;const c=it&&CAT[normIt(it).cat],n=x=>x>0?x:null,u=U+encodeURIComponent(id);
     [lojaNome(v),v.cidade||'',v.filial||''].forEach((x,j)=>set(L,j,x,5));set(L,3,serial(v.data),12);
     set(L,4,c?c.cat:'',5);set(L,5,it?it.produto||'':'',5);
     ['preco','ge12','ge24','ge36'].forEach((k,j)=>set(L,6+j,it?n(it[k]):null,3));
-    set(L,10,it?'Produto':'Geral da visita',5);cells.set(L+',11',{v:u,url:u,s:13})};
+    set(L,10,it?'Produto':'Geral da visita',5);cells.set(L+',11',{v:'Link',url:u,s:13})};
   if(U)[...vs].sort((a,b)=>ord(a)-ord(b)||String(a.data||'').localeCompare(String(b.data||''))).forEach(v=>{
     (v.itens||[]).forEach(it=>(it.fotos||[]).forEach(id=>linha(v,it,id)));(v.fotos||[]).forEach(id=>linha(v,null,id))});
   return wsXML(cells,[],H.map(h=>h[1]),2);
