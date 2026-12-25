@@ -920,17 +920,33 @@ const catFx=it=>{const c=CAT[it.cat],f=fxDo(it);return `${esc(c?c.cat:'—')}<sm
 function linksFotos(v,it){const U=window.FOTO_URL;if(!U)return [];const u=id=>U+encodeURIComponent(id);
   const a=(it.fotos||[]).map(id=>({v:u(id),url:u(id)}));
   return a.length?a:(v.fotos||[]).map(id=>({v:'Foto da visita: '+u(id),url:u(id)}))}
+/* target das faixas sem cotação (estimativa ligada), testado deixando cada cotação de fora:
+   - categoria com cotação na loja: % +12 = mediana da categoria, puxada para a mediana do setor da loja
+     (n cotações da categoria contra 1 do setor); +24 e +36 = +12 × multiplicador da loja na categoria
+     (mediana de +24/+12 e +36/+12); faixa com +12 coletado e outro prazo faltando: +12 coletado × multiplicador
+   - categoria sem cotação na loja: meio da faixa × % médio da loja toda, em cada prazo */
+const SETOR={TV:'ele',AUD:'ele',CEL:'ele',NOT:'ele',REF:'lb',FRZ:'lb',LAV:'lb',FOG:'lb',BIC:'out',POR:'out'};
+const med=a=>{a=a.filter(x=>x!=null&&isFinite(x)).sort((x,y)=>x-y);const n=a.length;return n?(n%2?a[(n-1)/2]:(a[n/2-1]+a[n/2])/2):null};
 function tabela(vs,loja,estimar){
   const cl=cotacoes(vs).filter(c=>lojaNome(c.v)===loja&&c.f);
-  const pAll={},pCat={};
-  for(const [k] of GE)pAll[k]=avg(cl.map(c=>pct(c.it,k)));
-  for(const cod in CAT){const cc=cl.filter(c=>c.f.cod===cod);pCat[cod]={};for(const [k] of GE)pCat[cod][k]=avg(cc.map(c=>pct(c.it,k)))}
+  const pAll={};for(const [k] of GE)pAll[k]=avg(cl.map(c=>pct(c.it,k)));
+  const mult=(cs,k)=>med(cs.map(c=>c.it.ge12>0&&c.it[k]>0?c.it[k]/c.it.ge12:null));
+  const alvo={};
+  for(const cod in CAT){
+    const cc=cl.filter(c=>c.f.cod===cod&&pct(c.it,'ge12')!=null);if(!cc.length)continue;
+    const ss=cl.filter(c=>SETOR[c.f.cod]===SETOR[cod]&&pct(c.it,'ge12')!=null);
+    const n=cc.length,pc=med(cc.map(c=>pct(c.it,'ge12'))),ps=med(ss.map(c=>pct(c.it,'ge12')));
+    alvo[cod]={p12:(n*pc+ps)/(n+1),ge24:mult(cc,'ge24')??mult(ss,'ge24')??mult(cl,'ge24'),ge36:mult(cc,'ge36')??mult(ss,'ge36')??mult(cl,'ge36')};
+  }
+  const r2=x=>Math.round(x*100)/100;
   return FX.map(f=>{
-    const cs=cl.filter(c=>c.f.id===f.id);
+    const cs=cl.filter(c=>c.f.id===f.id),meio=(f.de+f.ate)/2,a=alvo[f.cod];
     const r={f,n:cs.length,nl:cs.length?1:0,ult:cs.map(c=>c.v.data).filter(Boolean).sort().pop()||'',links:cs.flatMap(c=>linksFotos(c.v,c.it))};
     for(const [k] of GE){const vals=cs.map(c=>c.it[k]).filter(x=>x>0);
-      if(vals.length)r[k]={v:Math.round(avg(vals)*100)/100,est:''};
-      else if(estimar){const p=pCat[f.cod][k];const q=p!=null?p:pAll[k];if(q!=null)r[k]={v:Math.round((f.de+f.ate)/2*q*100)/100,est:p!=null?'categoria':'loja'}}}
+      if(vals.length){r[k]={v:r2(avg(vals)),est:''};continue}
+      if(!estimar)continue;
+      if(a&&(k==='ge12'||a[k]!=null)){const b12=r.ge12&&!r.ge12.est?r.ge12.v:meio*a.p12;r[k]={v:r2(k==='ge12'?b12:b12*a[k]),est:'categoria'}}
+      else if(pAll[k]!=null)r[k]={v:r2(meio*pAll[k]),est:'loja'}}
     return r;
   });
 }
@@ -946,8 +962,8 @@ function fonte(r,merc){
   if(!xs.length)return 'Sem cotação';
   const real=merc?`Coletado em ${r.nl} loja${r.nl===1?'':'s'}`:`Coletado (${r.n} cotaç${r.n===1?'ão':'ões'})`;
   if(xs.every(x=>!x.est))return real;
-  if(xs.some(x=>!x.est))return real+' + estimado';
-  return merc?'Estimado (média das lojas)':xs[0].est==='categoria'?'Estimado (% da loja na categoria)':'Estimado (% geral da loja)';
+  if(xs.some(x=>!x.est))return real+' + target';
+  return merc?'Target (média das lojas)':xs[0].est==='categoria'?'Target (% da loja na categoria)':'Target (% geral da loja)';
 }
 /* só lojas com pelo menos uma cotação dentro do padrão */
 function tabelas(vs,estimar){const cot=cotacoes(vs).filter(c=>c.f);const tabs=lojasDe(vs).filter(l=>cot.some(c=>lojaNome(c.v)===l)).map(l=>({loja:l,rows:tabela(vs,l,estimar)}));return {tabs,merc:tabs.length>1?mercado(tabs):null}}
@@ -1022,7 +1038,7 @@ function relatorio(vs,estimar=true){
   const padSheet=(nome,rows,isMerc)=>{
     const cob=rows.filter(r=>r.n>0).length;
     const body=PADRAO.map(([cod,cat])=>{const rs=rows.filter(r=>r.f.cod===cod);return rs.map((r,j)=>`<tr${j===0?' class="g"':''}>${j===0?`<td class="cat" rowspan="${rs.length}">${cat}</td>`:''}<td class="n">${n2(r.f.de)}</td><td class="n">${n2(r.f.ate)}</td>${GE.map(([k])=>{const x=r[k];return x?`<td class="n">${x.est?`<span class="est">≈ ${n2(x.v)}</span>`:`<b>${n2(x.v)}</b>`}</td>`:'<td class="n vazio">—</td>'}).join('')}<td class="c">${r.n||''}</td></tr>`).join('')}).join('');
-    const leg=isMerc?'Valor = média das lojas que cotaram a faixa.'+(temEst(rows)?' ≈ = nenhuma loja cotou a faixa; média das estimativas das lojas.':''):'Valor = média das cotações da loja física na faixa.'+(temEst(rows)?' ≈ = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).':'');
+    const leg=isMerc?'Valor = média das lojas que cotaram a faixa.'+(temEst(rows)?' ≈ = nenhuma loja cotou a faixa; média das estimativas das lojas.':''):'Valor = média das cotações da loja física na faixa.'+(temEst(rows)?' ≈ = target (estimado): % da loja na categoria × meio da faixa, +24 e +36 pelo multiplicador da loja (categoria sem cotação: % médio da loja toda).':'');
     return sh(`<p class="ss" style="margin-top:-8px">${leg} — = sem cotação.</p><div class="tw"><table class="pad"><thead><tr><th rowspan="2">Categoria</th><th colspan="2">Valor de venda do produto (R$)</th><th colspan="3">Valor da garantia estendida (R$)</th><th rowspan="2">Cotações</th></tr><tr><th>De</th><th>Até</th><th>+12 meses</th><th>+24 meses</th><th>+36 meses</th></tr></thead><tbody>${body}</tbody></table></div>`,
       `Tabela padrão | ${esc(nome)}`,`${cob} de ${FX.length} faixas com cotação na loja física · mesmas faixas da planilha padrão`,'long');
   };
@@ -1183,16 +1199,16 @@ function padraoXML(titulo,rows,isMerc,per){
   PADRAO.forEach(([cod,,orig])=>{const fs=CAT[cod].fx;const a=fs[0].lin,b=fs[fs.length-1].lin;set(a,1,orig,2);for(let r=a+1;r<=b;r++)set(r,1,'',2);merges.push(`B${a}:B${b}`)});
   rows.forEach(r=>{const L=r.f.lin;set(L,2,r.f.de,3);set(L,3,r.f.ate,3);
     GE.forEach(([k],j)=>{const x=r[k];set(L,4+j,x?x.v:null,x&&x.est?4:3)});
-    const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Estimado')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12);
+    const fo=fonte(r,isMerc);set(L,8,fo,fo.startsWith('Target')?6:5);set(L,9,r.n||null,8);set(L,10,serial(r.ult),12);
     for(let j=0;j<nL;j++){const l=(r.links||[])[j];cells.set(L+','+(11+j),l?{v:'Link',url:l.url,s:13}:{v:null,s:5})}});
   const nota=isMerc?['Valor = média das lojas que cotaram a faixa. Itálico cinza = nenhuma loja cotou a faixa; média das estimativas das lojas.']
-   :['Valor = média das cotações da loja física na faixa (pesquisa de cliente oculto).','Itálico cinza = estimado: meio da faixa × % médio da loja na categoria (ou da loja toda, se a categoria não tem cotação).'];
+   :['Valor = média das cotações da loja física na faixa (pesquisa de cliente oculto).','Itálico cinza = target (estimado): % da loja na categoria × meio da faixa; +24 e +36 pelo multiplicador da loja. Categoria sem cotação: % médio da loja toda.'];
   nota.concat(['Faixas iguais às da planilha "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress (mesmas células: B4:G122).']).forEach((t,j)=>set(124+j,1,t,11));
   return wsXML(cells,merges,[8.43,45.06,17.22,17.62,14.53,15.33,13.59,3,34,11,15,...Array(nL).fill(16)],4);
 }
 /* aba Mercado: as lojas lado a lado (+12/+24/+36 de cada uma), sem a coluna de média do mercado */
 const ORD_MERC=['Magalu','Martinello','Casas Bahia','Novalar'];
-function mercLadoXML(tabs,merc,per){
+function mercLadoXML(tabs,merc,per,est){
   const cells=new Map(),merges=[];const set=(r,c,v,s)=>cells.set(r+','+c,{v,s});
   const nomes=[...ORD_MERC,...tabs.map(t=>t.loja).filter(l=>!ORD_MERC.includes(l))];
   const porLoja=Object.fromEntries(tabs.map(t=>[t.loja,t.rows]));
@@ -1208,11 +1224,13 @@ function mercLadoXML(tabs,merc,per){
   for(let j=0;j<nL;j++)set(3,C0+3+j,j?'Link da foto '+(j+1):'Link das fotos',1);
   PADRAO.forEach(([cod,,orig])=>{const fs=CAT[cod].fx;const a=fs[0].lin,b=fs[fs.length-1].lin;set(a,1,orig,2);for(let r=a+1;r<=b;r++)set(r,1,'',2);merges.push(`B${a}:B${b}`)});
   merc.forEach((r,i)=>{const L=r.f.lin;set(L,2,r.f.de,3);set(L,3,r.f.ate,3);
-    nomes.forEach((l,k)=>{const lr=(porLoja[l]||[])[i];GE.forEach(([g],j)=>{const x=lr&&lr[g];set(L,4+3*k+j,x?x.v:null,x&&x.est?4:3)})});
-    const fo=fonte(r,true);set(L,C0,fo,fo.startsWith('Estimado')?6:5);set(L,C0+1,r.n||null,8);set(L,C0+2,serial(r.ult),12);
+    nomes.forEach((l,k)=>{const lr=(porLoja[l]||[])[i];GE.forEach(([g],j)=>{const x=lr&&lr[g];
+      if(!lr&&est){const m=avg(tabs.map(t=>t.rows[i][g]).filter(Boolean).map(y=>y.v));set(L,4+3*k+j,m!=null?Math.round(m*100)/100:null,4)}
+      else set(L,4+3*k+j,x?x.v:null,x&&x.est?4:3)})});
+    const fo=fonte(r,true);set(L,C0,fo,fo.startsWith('Target')?6:5);set(L,C0+1,r.n||null,8);set(L,C0+2,serial(r.ult),12);
     for(let j=0;j<nL;j++){const l=(r.links||[])[j];cells.set(L+','+(C0+3+j),l?{v:'Link',url:l.url,s:13}:{v:null,s:5})}});
   const sem=nomes.filter(l=>!porLoja[l]);
-  ['Valor = média das cotações de cada loja na faixa (pesquisa de cliente oculto). Itálico cinza = estimado.'+(sem.length?' Sem cotação: '+sem.join(', ')+'.':''),
+  ['Valor = média das cotações de cada loja na faixa (pesquisa de cliente oculto). Itálico cinza = target (estimado).'+(sem.length?(est?' '+sem.join(' e ')+' ainda sem cotação: target = média das outras lojas na faixa (estimativa fraca).':' Sem cotação: '+sem.join(', ')+'.'):''),
    'Faixas iguais às da planilha "Pesquisa Valor Garantia Estendida mercado Dez26", aba MidiaExpress (mesmas linhas: 4 a 122).'].forEach((t,j)=>set(124+j,1,t,11));
   return wsXML(cells,merges,[8.43,45.06,14,14,...Array(3*nomes.length).fill(12.5),3,24,10,14,...Array(nL).fill(13)],4);
 }
@@ -1255,7 +1273,7 @@ function planilha(vs,est){
   const usados=new Set();
   const nomeAba=s=>{let n=String(s).replace(/[\[\]:*?\/\\]/g,' ').trim().slice(0,31)||'Loja';let b=n,i=2;while(usados.has(n.toLowerCase()))n=b.slice(0,28)+' '+(i++);usados.add(n.toLowerCase());return n};
   const abas=[];
-  if(merc)abas.push({nome:nomeAba('Mercado'),...mercLadoXML(tabs,merc,per)});
+  if(merc)abas.push({nome:nomeAba('Mercado'),...mercLadoXML(tabs,merc,per,est)});
   tabs.forEach(t=>abas.push({nome:nomeAba(t.loja),...padraoXML(t.loja,t.rows,false,per)}));
   abas.push({nome:nomeAba('Cotações'),...cotXML(vs)});
   abas.push({nome:nomeAba('Comprovantes'),...compXML(vs)});
